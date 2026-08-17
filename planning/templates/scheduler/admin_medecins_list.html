@@ -1,0 +1,169 @@
+{% load static %}
+<!DOCTYPE html>
+<html lang="fr" data-theme="dark">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Médecins — Admin métier</title>
+  <link rel="stylesheet" href="{% static 'css/calendar.css' %}">
+
+  <style>
+    .doctor-profile {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+    }
+
+    .doctor-avatar-admin {
+      width: 48px;
+      height: 48px;
+      border-radius: 50%;
+      display: grid;
+      place-items: center;
+      font-size: 25px;
+      background: linear-gradient(135deg, rgba(91,140,255,.22), rgba(255,255,255,.06));
+      border: 1px solid rgba(255,255,255,.16);
+      box-shadow: 0 10px 24px rgba(0,0,0,.18);
+      flex: 0 0 auto;
+    }
+
+    .doctor-name-admin {
+      font-weight: 800;
+    }
+
+    .doctor-sub-admin {
+      margin-top: 3px;
+      color: var(--muted);
+      font-size: 12px;
+    }
+  </style>
+</head>
+
+<body>
+  <main class="main">
+    <div class="topbar">
+      <div class="topbar-left">
+        <div class="brand">
+          <div class="brand-badge">H</div>
+          <div>
+            <div class="brand-title">Gestion des médecins</div>
+            <div class="brand-sub">Admin métier</div>
+          </div>
+        </div>
+      </div>
+
+      <div class="topbar-right">
+        <a class="topbar-btn" href="{% url 'admin_metier_home' %}">← Admin métier</a>
+        <a class="topbar-btn" href="{% url 'admin_medecin_create' %}">+ Ajouter</a>
+      </div>
+    </div>
+
+    {% if messages %}
+      <div style="display:grid; gap:10px; margin-top:14px;">
+        {% for message in messages %}
+          <div class="card" style="padding:12px 14px;">{{ message }}</div>
+        {% endfor %}
+      </div>
+    {% endif %}
+
+    <form method="get" class="card" style="padding:14px; margin-top:18px;">
+      <div style="display:flex; gap:10px; flex-wrap:wrap;">
+        <input
+          type="text"
+          name="q"
+          value="{{ q }}"
+          placeholder="Rechercher nom, prénom, spécialité..."
+          class="search-input"
+          style="padding:12px 14px; border:1px solid rgba(255,255,255,.12); border-radius:12px; background:rgba(255,255,255,.05);"
+        >
+        <button class="btn primary" type="submit">Rechercher</button>
+      </div>
+    </form>
+
+    <div class="card" style="padding:16px; margin-top:18px;">
+      <table class="table-like">
+        <thead>
+          <tr>
+            <th>ID</th>
+            <th>Médecin</th>
+            <th>Spécialité</th>
+            <th>Ancienneté</th>
+            <th>Actions</th>
+          </tr>
+        </thead>
+
+        <tbody>
+          {% for item in items %}
+            <tr>
+              <td>{{ item.id_medecin }}</td>
+
+              <td>
+                <div class="doctor-profile">
+                  <div
+                    class="doctor-avatar-admin js-doctor-avatar"
+                    data-specialite="{{ item.specialite|default:'' }}"
+                    title="{{ item.specialite|default:'Médecin' }}"
+                  >
+                    👨‍⚕️
+                  </div>
+
+                  <div>
+                    <div class="doctor-name-admin">Dr {{ item.nom }} {{ item.prenom }}</div>
+                    <div class="doctor-sub-admin">ID médecin : {{ item.id_medecin }}</div>
+                  </div>
+                </div>
+              </td>
+
+              <td>{{ item.specialite|default:"—" }}</td>
+              <td>{{ item.anciennete|default:"—" }}</td>
+
+              <td style="display:flex; gap:8px; flex-wrap:wrap;">
+                <a class="btn" href="{% url 'admin_medecin_update' item.pk %}">Modifier</a>
+                <a class="btn" href="{% url 'admin_medecin_delete' item.pk %}">Supprimer</a>
+              </td>
+            </tr>
+          {% empty %}
+            <tr>
+              <td colspan="5" class="muted">Aucun médecin trouvé.</td>
+            </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </main>
+
+  <script src="{% static 'js/theme.js' %}"></script>
+
+  <script>
+    function getDoctorAvatarBySpecialty(specialite) {
+      const value = String(specialite || "").toLowerCase();
+
+      if (value.includes("cardio")) return "❤️";
+      if (value.includes("pédiatr") || value.includes("pediatr")) return "🧸";
+      if (value.includes("chir")) return "🩹";
+      if (value.includes("radio")) return "🩻";
+      if (value.includes("anesth")) return "💉";
+      if (value.includes("neuro")) return "🧠";
+      if (value.includes("gyn")) return "🤰";
+      if (value.includes("urgence") || value.includes("urgent")) return "🚑";
+      if (value.includes("psy")) return "🧘";
+      if (value.includes("derm")) return "✨";
+      if (value.includes("opht")) return "👁️";
+      if (value.includes("orl")) return "👂";
+      if (value.includes("dent")) return "🦷";
+      if (value.includes("gastro")) return "🫃";
+      if (value.includes("pneumo")) return "🫁";
+      if (value.includes("néphro") || value.includes("nephro")) return "🫘";
+      if (value.includes("général") || value.includes("general")) return "🩺";
+
+      return "👨‍⚕️";
+    }
+
+    document.addEventListener("DOMContentLoaded", function () {
+      document.querySelectorAll(".js-doctor-avatar").forEach(function (avatar) {
+        avatar.textContent = getDoctorAvatarBySpecialty(avatar.dataset.specialite);
+      });
+    });
+  </script>
+</body>
+</html>

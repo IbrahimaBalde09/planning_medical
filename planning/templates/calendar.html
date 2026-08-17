@@ -1,0 +1,673 @@
+{% load static %}
+<!doctype html>
+<html lang="fr" data-theme="dark">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>Planning — MedicalUI</title>
+
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/fullcalendar@6.1.15/index.global.min.css">
+  <link rel="stylesheet" href="{% static 'css/calendar.css' %}">
+
+  <style>
+    .page-shell {
+      max-width: 1600px;
+      margin: 0 auto;
+    }
+
+    .hero {
+      margin-top: 18px;
+      display: grid;
+      grid-template-columns: 1.2fr .8fr;
+      gap: 16px;
+    }
+
+    .hero-card,
+    .side-card,
+    .calendar-card,
+    .info-card {
+      border-radius: 24px;
+      border: 1px solid rgba(255,255,255,.10);
+      background: rgba(255,255,255,.05);
+      box-shadow: 0 16px 42px rgba(0,0,0,.22);
+    }
+
+    .hero-card {
+      padding: 22px;
+      background:
+        radial-gradient(circle at top right, rgba(91,140,255,.18), transparent 30%),
+        linear-gradient(180deg, rgba(255,255,255,.06), rgba(255,255,255,.03));
+    }
+
+    .hero-badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      padding: 8px 12px;
+      border-radius: 999px;
+      border: 1px solid rgba(91,140,255,.24);
+      background: rgba(91,140,255,.10);
+      font-size: 12px;
+      font-weight: 800;
+      letter-spacing: .2px;
+      margin-bottom: 14px;
+    }
+
+    .hero-title {
+      margin: 0;
+      font-size: clamp(28px, 3vw, 42px);
+      line-height: 1.05;
+      font-weight: 900;
+    }
+
+    .hero-subtitle {
+      margin: 10px 0 0;
+      color: var(--muted);
+      line-height: 1.55;
+      font-size: 15px;
+      max-width: 760px;
+    }
+
+    .hero-meta {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+      margin-top: 18px;
+    }
+
+    .meta-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      padding: 10px 14px;
+      border-radius: 999px;
+      border: 1px solid rgba(255,255,255,.10);
+      background: rgba(255,255,255,.04);
+      font-size: 13px;
+      font-weight: 700;
+    }
+
+    .side-stack {
+      display: grid;
+      gap: 16px;
+    }
+
+    .side-card {
+      padding: 18px;
+    }
+
+    .side-card h3 {
+      margin: 0 0 8px;
+      font-size: 16px;
+    }
+
+    .side-card p {
+      margin: 0;
+      color: var(--muted);
+      font-size: 13px;
+      line-height: 1.5;
+    }
+
+    .quick-actions {
+      margin-top: 12px;
+      display: grid;
+      gap: 10px;
+    }
+
+    .quick-link {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      padding: 12px 14px;
+      border-radius: 16px;
+      border: 1px solid rgba(255,255,255,.10);
+      background: rgba(255,255,255,.03);
+      text-decoration: none;
+      color: inherit;
+      transition: .18s ease;
+    }
+
+    .quick-link:hover {
+      transform: translateY(-1px);
+      border-color: rgba(91,140,255,.30);
+      background: rgba(91,140,255,.08);
+    }
+
+    .status-banner {
+      margin-top: 16px;
+      padding: 14px 16px;
+      border-radius: 18px;
+      border: 1px solid rgba(255,182,72,.28);
+      background: rgba(255,182,72,.12);
+    }
+
+    .status-banner strong {
+      display: block;
+      margin-bottom: 4px;
+      font-size: 14px;
+    }
+
+    .toolbar-grid {
+      margin-top: 18px;
+      display: grid;
+      grid-template-columns: 1fr auto;
+      gap: 16px;
+      align-items: center;
+    }
+
+    .segmented-modern {
+      display: inline-flex;
+      gap: 8px;
+      padding: 6px;
+      border-radius: 999px;
+      border: 1px solid rgba(255,255,255,.10);
+      background: rgba(255,255,255,.04);
+      width: fit-content;
+    }
+
+    .segmented-modern button {
+      border: 0;
+      background: transparent;
+      color: inherit;
+      padding: 10px 14px;
+      border-radius: 999px;
+      cursor: pointer;
+      font-weight: 800;
+      font-size: 13px;
+      transition: .18s ease;
+    }
+
+    .segmented-modern button.is-active {
+      background: rgba(91,140,255,.18);
+      border: 1px solid rgba(91,140,255,.22);
+    }
+
+    .filter-box {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+
+    .filter-box label {
+      font-size: 13px;
+      color: var(--muted);
+      font-weight: 700;
+    }
+
+    .filter-box select {
+      min-width: 240px;
+      padding: 11px 12px;
+      border-radius: 14px;
+      border: 1px solid rgba(255,255,255,.10);
+      background: rgba(255,255,255,.04);
+      color: inherit;
+      outline: none;
+    }
+
+    .calendar-card {
+      margin-top: 18px;
+      overflow: hidden;
+    }
+
+    .calendar-card-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      padding: 18px 20px;
+      border-bottom: 1px solid rgba(255,255,255,.08);
+    }
+
+    .calendar-card-title {
+      margin: 0;
+      font-size: 18px;
+      font-weight: 900;
+    }
+
+    .calendar-card-subtitle {
+      margin-top: 4px;
+      color: var(--muted);
+      font-size: 13px;
+    }
+
+    .calendar-body {
+      padding: 16px;
+    }
+
+    .info-grid {
+      margin-top: 18px;
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 14px;
+    }
+
+    .info-card {
+      padding: 18px;
+    }
+
+    .info-card h3 {
+      margin: 0 0 8px;
+      font-size: 15px;
+    }
+
+    .info-card p {
+      margin: 0;
+      color: var(--muted);
+      font-size: 13px;
+      line-height: 1.5;
+    }
+
+    .legend {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+      margin-top: 12px;
+    }
+
+    .legend-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      padding: 8px 12px;
+      border-radius: 999px;
+      background: rgba(255,255,255,.04);
+      border: 1px solid rgba(255,255,255,.08);
+      font-size: 12px;
+      font-weight: 700;
+    }
+
+    .legend-dot {
+      width: 10px;
+      height: 10px;
+      border-radius: 50%;
+      background: #7aa8ff;
+    }
+
+    .legend-dot.valid { background: #33c27f; }
+    .legend-dot.auto { background: #5b8cff; }
+    .legend-dot.annule { background: #ff6b6b; }
+
+    .fc {
+      --fc-border-color: rgba(255,255,255,.10);
+      --fc-page-bg-color: transparent;
+      --fc-neutral-bg-color: rgba(255,255,255,.02);
+      --fc-list-event-hover-bg-color: rgba(255,255,255,.05);
+      --fc-now-indicator-color: #ff6b6b;
+    }
+
+    .fc .fc-toolbar-title {
+      font-size: 1.15rem;
+      font-weight: 900;
+    }
+
+    .fc .fc-button {
+      border-radius: 12px !important;
+      border: 1px solid rgba(255,255,255,.10) !important;
+      background: rgba(255,255,255,.05) !important;
+      color: inherit !important;
+      box-shadow: none !important;
+    }
+
+    .fc .fc-button-primary:not(:disabled).fc-button-active,
+    .fc .fc-button-primary:not(:disabled):active {
+      background: rgba(91,140,255,.22) !important;
+      border-color: rgba(91,140,255,.24) !important;
+    }
+
+    .fc-event {
+      border: 0 !important;
+      border-radius: 10px !important;
+      padding: 2px 4px !important;
+      font-size: 12px !important;
+      font-weight: 700 !important;
+    }
+
+    .hidden {
+      display: none !important;
+    }
+
+    @media (max-width: 1180px) {
+      .hero,
+      .info-grid,
+      .toolbar-grid {
+        grid-template-columns: 1fr;
+      }
+    }
+
+    @media (max-width: 780px) {
+      .calendar-card-head {
+        flex-direction: column;
+        align-items: flex-start;
+      }
+
+      .hero-title {
+        font-size: 30px;
+      }
+
+      .filter-box select {
+        min-width: 100%;
+      }
+    }
+  </style>
+</head>
+<body>
+  <main class="main">
+    <div class="page-shell">
+      <div class="topbar">
+        <div class="topbar-left">
+          <div class="brand">
+            <div class="brand-badge">H</div>
+            <div class="brand-text">
+              <div class="brand-title">Hopital.fr</div>
+              <div class="brand-sub">Planning médical</div>
+            </div>
+          </div>
+        </div>
+
+        <div class="topbar-right">
+          <button class="topbar-btn" id="themeToggle" type="button">🌙 Mode sombre</button>
+          <a class="topbar-btn" href="{% url 'dashboard' %}?y={{ y }}&m={{ m }}">Dashboard</a>
+          {% if is_manager %}
+            <a class="topbar-btn" href="{% url 'rapports' %}">Rapports</a>
+          {% endif %}
+          <a class="topbar-btn" href="{% url 'export_affectations_csv' %}?y={{ y }}&m={{ m }}">Export CSV</a>
+          <a class="topbar-btn" href="{% url 'export_planning_pdf' %}?y={{ y }}&m={{ m }}">Export PDF</a>
+          <a class="topbar-btn" href="{% url 'intranet_inbox' %}">Intranet</a>
+          {% if is_manager %}
+            <a class="topbar-btn" href="{% url 'parametres' %}">Paramètres</a>
+          {% endif %}
+          <a class="topbar-btn" href="{% url 'logout' %}">Déconnexion</a>
+        </div>
+      </div>
+
+      <section class="hero">
+        <div class="hero-card">
+          <div class="hero-badge">🗓️ Planning du mois</div>
+
+          <h1 class="hero-title">{{ month_label }}</h1>
+
+          <p class="hero-subtitle">
+            {{ welcome_message }} —
+            {% if is_manager %}
+              vous disposez d’une vue globale sur l’ensemble des médecins, postes et créneaux.
+            {% else %}
+              vous consultez ici votre planning personnel, avec une lecture claire de vos créneaux.
+            {% endif %}
+          </p>
+
+          <div class="hero-meta">
+            <div class="meta-pill">👤 {{ user_role_label }}</div>
+            <div class="meta-pill">📅 {{ month_label }}</div>
+            <div class="meta-pill">
+              {% if is_manager %}Vue administration{% else %}Vue médecin{% endif %}
+            </div>
+          </div>
+
+          {% if planning_data_missing %}
+            <div class="status-banner">
+              <strong>Données de planning indisponibles</strong>
+              Le calendrier est chargé, mais les données métier de ce mois ne sont pas encore accessibles.
+            </div>
+          {% endif %}
+        </div>
+
+        <div class="side-stack">
+          <div class="side-card">
+            <h3>Mode d’accès</h3>
+            <p>
+              {% if is_manager %}
+                Vous pouvez superviser l’ensemble du planning, piloter les exports et contrôler les informations consolidées.
+              {% else %}
+                Votre accès est centré sur vos propres créneaux, vos exports et vos informations personnelles de planning.
+              {% endif %}
+            </p>
+          </div>
+
+          <div class="side-card">
+            <h3>Actions rapides</h3>
+            <div class="quick-actions">
+              <a class="quick-link" href="{% url 'dashboard' %}?y={{ y }}&m={{ m }}">
+                <span>📊 Ouvrir le dashboard</span>
+                <span>→</span>
+              </a>
+              <a class="quick-link" href="{% url 'export_planning_pdf' %}?y={{ y }}&m={{ m }}">
+                <span>📄 Générer le PDF</span>
+                <span>→</span>
+              </a>
+              <a class="quick-link" href="{% url 'export_affectations_csv' %}?y={{ y }}&m={{ m }}">
+                <span>📤 Exporter le CSV</span>
+                <span>→</span>
+              </a>
+              <a class="quick-link" href="{% url 'intranet_inbox' %}">
+                <span>📥 Ouvrir l’intranet</span>
+                <span>→</span>
+              </a>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <section class="calendar-card">
+        <div class="calendar-card-head">
+          <div>
+            <h2 class="calendar-card-title">Calendrier interactif</h2>
+            <div class="calendar-card-subtitle">
+              Navigation mois / semaine / jour / liste avec lecture rapide du planning.
+            </div>
+          </div>
+        </div>
+
+        <div class="calendar-body">
+          <div class="toolbar-grid">
+            <div class="segmented-modern" role="tablist" aria-label="Mode d'affichage">
+              <button class="is-active" id="modeAll" type="button">
+                {% if is_manager %}Tous les créneaux{% else %}Mon planning{% endif %}
+              </button>
+              {% if is_manager %}
+                <button id="modeDoctor" type="button">Par médecin</button>
+              {% endif %}
+            </div>
+
+            {% if is_manager %}
+              <div class="filter-box hidden" id="doctorFilterBox">
+                <label for="doctorSelect">Filtrer par médecin</label>
+                <select id="doctorSelect">
+                  <option value="">— Tous les médecins —</option>
+                </select>
+              </div>
+            {% endif %}
+          </div>
+
+          <div class="legend">
+            <span class="legend-pill"><span class="legend-dot auto"></span> Créneau auto</span>
+            <span class="legend-pill"><span class="legend-dot valid"></span> Créneau validé</span>
+            <span class="legend-pill"><span class="legend-dot annule"></span> Créneau annulé</span>
+          </div>
+
+          <div style="margin-top: 16px;">
+            <div id="calendar"></div>
+          </div>
+        </div>
+      </section>
+
+      <section class="info-grid">
+        <div class="info-card">
+          <h3>Vue courante</h3>
+          <p>
+            {% if is_manager %}
+              Vous visualisez une vue consolidée et pouvez passer à un affichage ciblé par médecin.
+            {% else %}
+              Cette vue est restreinte à vos propres affectations, pour une lecture simple et sécurisée.
+            {% endif %}
+          </p>
+        </div>
+
+        <div class="info-card">
+          <h3>Exports</h3>
+          <p>
+            Générez un export PDF ou CSV du mois affiché directement depuis la barre supérieure.
+          </p>
+        </div>
+
+        <div class="info-card">
+          <h3>Navigation</h3>
+          <p>
+            Utilisez les contrôles du calendrier pour passer d’une vue mensuelle à une vue hebdomadaire, journalière ou liste.
+          </p>
+        </div>
+      </section>
+    </div>
+  </main>
+
+  <script src="https://cdn.jsdelivr.net/npm/fullcalendar@6.1.15/index.global.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/fullcalendar@6.1.15/locales-all.global.min.js"></script>
+  <script src="{% static 'js/theme.js' %}"></script>
+
+  <script>
+    const RAW_EVENTS = {{ events_json|safe }};
+    const IS_MANAGER = {{ is_manager|yesno:"true,false" }};
+
+    function buildDoctorMap(events) {
+      const map = new Map();
+      events.forEach(evt => {
+        if (evt.medecin_id && !map.has(String(evt.medecin_id))) {
+          map.set(String(evt.medecin_id), {
+            id: String(evt.medecin_id),
+            label: `Dr ${evt.medecin_nom || ""} ${evt.medecin_prenom || ""}`.trim()
+          });
+        }
+      });
+      return Array.from(map.values()).sort((a, b) => a.label.localeCompare(b.label, "fr"));
+    }
+
+    function statusColor(statut) {
+      const s = (statut || "").toUpperCase();
+      if (s === "VALIDE") return "#33c27f";
+      if (s === "ANNULE") return "#ff6b6b";
+      if (s === "PROPOSE") return "#ffb648";
+      return "#5b8cff";
+    }
+
+    function toFullCalendarEvents(events) {
+      return events.map(evt => {
+        const start = `${evt.date}T${evt.heure_debut_effective || "08:00"}`;
+        const end = `${evt.date}T${evt.heure_fin_effective || "12:00"}`;
+        const medLabel = `Dr ${evt.medecin_nom || ""} ${evt.medecin_prenom || ""}`.trim();
+        const title = IS_MANAGER
+          ? `${medLabel} — ${evt.poste || "Poste"}`
+          : `${evt.poste || "Poste"} — ${evt.heure_debut_effective || ""}-${evt.heure_fin_effective || ""}`;
+
+        return {
+          id: evt.id_affectation,
+          title,
+          start,
+          end,
+          backgroundColor: statusColor(evt.statut),
+          borderColor: statusColor(evt.statut),
+          extendedProps: evt
+        };
+      });
+    }
+
+    document.addEventListener("DOMContentLoaded", function () {
+      const calendarEl = document.getElementById("calendar");
+      const doctorSelect = document.getElementById("doctorSelect");
+      const doctorFilterBox = document.getElementById("doctorFilterBox");
+      const modeAllBtn = document.getElementById("modeAll");
+      const modeDoctorBtn = document.getElementById("modeDoctor");
+
+      const doctors = buildDoctorMap(RAW_EVENTS);
+      if (doctorSelect) {
+        doctors.forEach(doc => {
+          const opt = document.createElement("option");
+          opt.value = doc.id;
+          opt.textContent = doc.label;
+          doctorSelect.appendChild(opt);
+        });
+      }
+
+      let currentMode = "all";
+
+      function getFilteredEvents() {
+        let filtered = [...RAW_EVENTS];
+
+        if (IS_MANAGER && currentMode === "doctor" && doctorSelect && doctorSelect.value) {
+          filtered = filtered.filter(evt => String(evt.medecin_id) === String(doctorSelect.value));
+        }
+
+        return toFullCalendarEvents(filtered);
+      }
+
+      const calendar = new FullCalendar.Calendar(calendarEl, {
+        locale: "fr",
+        initialView: "dayGridMonth",
+        height: "auto",
+        headerToolbar: {
+          left: "prev,next today",
+          center: "title",
+          right: "dayGridMonth,timeGridWeek,timeGridDay,listMonth"
+        },
+        buttonText: {
+          today: "Aujourd’hui",
+          month: "Mois",
+          week: "Semaine",
+          day: "Jour",
+          list: "Liste"
+        },
+        events: getFilteredEvents(),
+        eventTimeFormat: {
+          hour: "2-digit",
+          minute: "2-digit",
+          hour12: false
+        },
+        eventClick: function(info) {
+          const e = info.event.extendedProps;
+          const med = `Dr ${e.medecin_nom || ""} ${e.medecin_prenom || ""}`.trim();
+          const details = [
+            med,
+            e.specialite ? `Spécialité : ${e.specialite}` : null,
+            e.poste ? `Poste : ${e.poste}` : null,
+            e.heure_debut_effective && e.heure_fin_effective ? `Horaire : ${e.heure_debut_effective} - ${e.heure_fin_effective}` : null,
+            e.statut ? `Statut : ${e.statut}` : null
+          ].filter(Boolean).join("\n");
+
+          alert(details);
+        }
+      });
+
+      calendar.render();
+
+      function refreshCalendar() {
+        calendar.removeAllEvents();
+        calendar.addEventSource(getFilteredEvents());
+      }
+
+      if (modeAllBtn) {
+        modeAllBtn.addEventListener("click", () => {
+          currentMode = "all";
+          modeAllBtn.classList.add("is-active");
+          if (modeDoctorBtn) modeDoctorBtn.classList.remove("is-active");
+          if (doctorFilterBox) doctorFilterBox.classList.add("hidden");
+          refreshCalendar();
+        });
+      }
+
+      if (modeDoctorBtn) {
+        modeDoctorBtn.addEventListener("click", () => {
+          currentMode = "doctor";
+          modeDoctorBtn.classList.add("is-active");
+          if (modeAllBtn) modeAllBtn.classList.remove("is-active");
+          if (doctorFilterBox) doctorFilterBox.classList.remove("hidden");
+          refreshCalendar();
+        });
+      }
+
+      if (doctorSelect) {
+        doctorSelect.addEventListener("change", refreshCalendar);
+      }
+    });
+  </script>
+</body>
+</html>

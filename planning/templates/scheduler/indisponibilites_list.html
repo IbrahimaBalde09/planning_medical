@@ -1,0 +1,105 @@
+{% load static %}
+<!DOCTYPE html>
+<html lang="fr" data-theme="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1"/>
+  <title>Indisponibilités — Hopital.fr</title>
+  <link rel="stylesheet" href="{% static 'css/calendar.css' %}">
+</head>
+<body>
+  <main class="main">
+    <div class="topbar">
+      <div class="topbar-left">
+        <div class="brand">
+          <div class="brand-badge">H</div>
+          <div class="brand-text">
+            <div class="brand-title">Hopital.fr</div>
+            <div class="brand-sub">
+              {% if is_manager %}Gestion des remplacements{% else %}Mes indisponibilités{% endif %}
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div class="topbar-right">
+        {% if is_manager %}
+          <a class="topbar-btn" href="{% url 'parametres' %}">← Paramètres</a>
+        {% else %}
+          <a class="topbar-btn" href="{% url 'calendar' %}">← Mon planning</a>
+        {% endif %}
+        <a class="topbar-btn" href="{% url 'calendar' %}">Planning</a>
+        <a class="topbar-btn" href="{% url 'indisponibilite_create' %}">+ Déclarer</a>
+      </div>
+    </div>
+
+    <div style="margin-top:18px;">
+      <h1>
+        {% if is_manager %}Indisponibilités médecins{% else %}Mes indisponibilités{% endif %}
+      </h1>
+
+      <p class="muted">
+        {% if is_manager %}
+          Les médecins déclarent leurs indisponibilités. L’administration effectue ensuite le remplacement via les recommandations du système.
+        {% else %}
+          Déclarez vos indisponibilités. L’administration se chargera du remplacement si un créneau est impacté.
+        {% endif %}
+      </p>
+    </div>
+
+    {% if messages %}
+      <div style="display:grid; gap:10px; margin-top:14px;">
+        {% for message in messages %}
+          <div class="card" style="padding:12px 14px;">{{ message }}</div>
+        {% endfor %}
+      </div>
+    {% endif %}
+
+    <div class="card" style="padding:16px; margin-top:18px;">
+      {% if items %}
+        <table class="table-like">
+          <thead>
+            <tr>
+              {% if is_manager %}<th>Médecin</th>{% endif %}
+              <th>Période</th>
+              <th>Type</th>
+              <th>Motif court</th>
+              <th>Motif détaillé</th>
+              <th>Active</th>
+              {% if is_manager %}<th>Actions</th>{% endif %}
+            </tr>
+          </thead>
+
+          <tbody>
+            {% for item in items %}
+              <tr>
+                {% if is_manager %}
+                  <td>Dr {{ item.medecin.nom }} {{ item.medecin.prenom }}</td>
+                {% endif %}
+
+                <td>{{ item.date_debut|date:"d/m/Y" }} → {{ item.date_fin|date:"d/m/Y" }}</td>
+                <td>{{ item.get_type_indisponibilite_display }}</td>
+                <td>{{ item.raison|default:"—" }}</td>
+                <td>{{ item.commentaire|default:"—"|truncatechars:80 }}</td>
+                <td>{% if item.is_active %}Oui{% else %}Non{% endif %}</td>
+
+                {% if is_manager %}
+                  <td>
+                    <a class="btn primary" href="{% url 'indisponibilite_replacements' item.pk %}">
+                      Remplacer
+                    </a>
+                  </td>
+                {% endif %}
+              </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      {% else %}
+        <p class="muted">Aucune indisponibilité enregistrée.</p>
+      {% endif %}
+    </div>
+  </main>
+
+  <script src="{% static 'js/theme.js' %}"></script>
+</body>
+</html>

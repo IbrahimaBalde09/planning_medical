@@ -1,0 +1,69 @@
+{% load static %}
+<!DOCTYPE html>
+<html lang="fr" data-theme="dark">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Admin métier — Hopital.fr</title>
+  <link rel="stylesheet" href="{% static 'css/calendar.css' %}">
+</head>
+<body>
+  <main class="main">
+    <div class="topbar">
+      <div class="topbar-left">
+        <div class="brand">
+          <div class="brand-badge">H</div>
+          <div>
+            <div class="brand-title">Hopital.fr</div>
+            <div class="brand-sub">Interface admin métier</div>
+          </div>
+        </div>
+      </div>
+      <div class="topbar-right">
+        <a class="topbar-btn" href="{% url 'parametres' %}">← Paramètres</a>
+        <a class="topbar-btn" href="{% url 'calendar' %}">Planning</a>
+      </div>
+    </div>
+
+    <section class="kpi-grid" style="margin-top:18px;">
+      <div class="card kpi-card">
+        <div class="kpi-label">Médecins</div>
+        <div class="kpi-value">{{ stats.medecins_count }}</div>
+      </div>
+      <div class="card kpi-card">
+        <div class="kpi-label">Indisponibilités actives</div>
+        <div class="kpi-value">{{ stats.indisponibilites_count }}</div>
+      </div>
+      <div class="card kpi-card">
+        <div class="kpi-label">Affectations</div>
+        <div class="kpi-value">{{ stats.affectations_count }}</div>
+      </div>
+      <div class="card kpi-card">
+        <div class="kpi-label">Notifications non lues</div>
+        <div class="kpi-value">{{ stats.notifications_count }}</div>
+      </div>
+    </section>
+
+    <div class="kpi-grid" style="margin-top:18px;">
+      <a class="card kpi-card" href="{% url 'admin_medecins_list' %}">
+        <div class="kpi-label">Gestion médecins</div>
+        <div class="kpi-value">→</div>
+      </a>
+      <a class="card kpi-card" href="{% url 'admin_affectations_list' %}">
+        <div class="kpi-label">Gestion créneaux</div>
+        <div class="kpi-value">→</div>
+      </a>
+      <a class="card kpi-card" href="{% url 'indisponibilites_list' %}">
+        <div class="kpi-label">Indisponibilités</div>
+        <div class="kpi-value">→</div>
+      </a>
+      <a class="card kpi-card" href="{% url 'history' %}">
+        <div class="kpi-label">Logs / historique</div>
+        <div class="kpi-value">→</div>
+      </a>
+    </div>
+  </main>
+  <script src="{% static 'js/theme.js' %}"></script>
+</body>
+</html>
+

@@ -1,0 +1,931 @@
+{% load static %}
+<!DOCTYPE html>
+<html lang="fr" data-theme="dark">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Planning médical</title>
+
+  <link rel="stylesheet" href="{% static 'css/calendar.css' %}">
+  <link rel="stylesheet" href="{% static 'css/app_shell.css' %}">
+
+  <style>
+    .app-brand-card::after {
+      display: none !important;
+      content: none !important;
+    }
+
+    .app-brand-card {
+      min-height: 96px !important;
+      display: flex !important;
+      align-items: center !important;
+      justify-content: center !important;
+    }
+
+    .app-brand-row {
+      justify-content: center !important;
+    }
+
+    .app-brand-row > div:not(.app-brand-logo) {
+      display: none !important;
+    }
+
+    .app-brand-logo {
+      width: 72px !important;
+      height: 72px !important;
+      border-radius: 24px !important;
+      display: grid !important;
+      place-items: center !important;
+      font-size: 36px !important;
+      background:
+        radial-gradient(circle at 30% 20%, rgba(255,255,255,.45), transparent 28%),
+        linear-gradient(135deg, #00b7c7, #2563eb) !important;
+      box-shadow: 0 18px 38px rgba(0,183,199,.28) !important;
+    }
+
+    .sidebar-link {
+      position: relative;
+    }
+
+    .notif-badge {
+      position: absolute;
+      top: 50%;
+      right: 18px;
+      min-width: 22px;
+      height: 22px;
+      padding: 0 7px;
+      border-radius: 999px;
+      background: linear-gradient(135deg, #ef4444, #dc2626);
+      color: #ffffff;
+      font-size: 12px;
+      font-weight: 950;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      transform: translateY(-50%);
+      box-shadow:
+        0 0 0 3px rgba(239, 68, 68, .18),
+        0 8px 18px rgba(220, 38, 38, .28);
+    }
+
+    .planning-board {
+      background: #f8fafc;
+      color: #0f172a;
+      border-radius: 28px;
+      padding: 24px;
+      box-shadow: 0 28px 80px rgba(15, 23, 42, .22);
+      border: 1px solid rgba(226, 232, 240, .95);
+      overflow: hidden;
+    }
+
+    .planning-board-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 18px;
+      margin-bottom: 18px;
+      padding-bottom: 18px;
+      border-bottom: 1px solid #e2e8f0;
+    }
+
+    .planning-board-title h2 {
+      margin: 0;
+      color: #0f172a;
+      font-size: clamp(26px, 3vw, 42px);
+      font-weight: 950;
+      letter-spacing: -.04em;
+    }
+
+    .planning-board-title p {
+      margin: 7px 0 0;
+      color: #64748b;
+      font-weight: 750;
+    }
+
+    .planning-cross {
+      width: 58px;
+      height: 58px;
+      border-radius: 18px;
+      display: grid;
+      place-items: center;
+      color: #fff;
+      font-size: 28px;
+      background: linear-gradient(135deg, #0f766e, #0891b2);
+      box-shadow: 0 12px 28px rgba(8,145,178,.28);
+      flex: 0 0 auto;
+    }
+
+    .month-calendar {
+      overflow-x: auto;
+      border: 1px solid #d8dee8;
+      border-radius: 18px;
+      background: #ffffff;
+      box-shadow: 0 16px 34px rgba(15,23,42,.08);
+    }
+
+    .month-weekdays {
+      min-width: 1180px;
+      display: grid;
+      grid-template-columns: repeat(7, minmax(160px, 1fr));
+      background: linear-gradient(180deg, #0f2a52, #061a35);
+      color: #fff;
+      border-bottom: 1px solid rgba(255,255,255,.14);
+    }
+
+    .month-weekday {
+      padding: 15px 12px;
+      font-size: 13px;
+      font-weight: 950;
+      text-align: center;
+      text-transform: uppercase;
+      letter-spacing: .08em;
+      border-right: 1px solid rgba(255,255,255,.14);
+    }
+
+    .month-weekday:last-child {
+      border-right: 0;
+    }
+
+    .month-grid {
+      min-width: 1180px;
+      display: grid;
+      grid-template-columns: repeat(7, minmax(160px, 1fr));
+      background: #ffffff;
+    }
+
+    .month-day {
+      min-height: 220px;
+      padding: 12px;
+      background: #fbfaf4;
+      border-right: 1px solid #d8dee8;
+      border-bottom: 1px solid #d8dee8;
+      position: relative;
+    }
+
+    .month-day:nth-child(7n) {
+      border-right: 0;
+    }
+
+    .month-day.is-today {
+      box-shadow: inset 0 0 0 3px #6387bd;
+      background: #fffdf7;
+    }
+
+    .month-day.is-empty {
+      background: #f3f4f6;
+    }
+
+    .month-day-number {
+      display: flex;
+      justify-content: flex-end;
+      color: #405477;
+      font-size: 17px;
+      font-weight: 950;
+      margin-bottom: 10px;
+    }
+
+    .month-slots {
+      display: grid;
+      gap: 8px;
+    }
+
+    .month-slot {
+      display: block;
+      width: 100%;
+      border: 0;
+      text-align: left;
+      cursor: pointer;
+      border-radius: 7px;
+      padding: 10px 10px;
+      min-height: 66px;
+      color: #06213f;
+      background: var(--doctor-bg);
+      box-shadow: 0 1px 5px rgba(15,23,42,.08);
+      border: 1px solid rgba(255,255,255,.55);
+      transition: transform .15s ease, box-shadow .15s ease;
+    }
+
+    .month-slot:hover {
+      transform: translateY(-1px);
+      box-shadow: 0 8px 18px rgba(15,23,42,.14);
+    }
+
+    .month-slot strong {
+      display: block;
+      font-size: 14px;
+      font-weight: 950;
+      line-height: 1.15;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .month-slot span {
+      display: block;
+      margin-top: 4px;
+      font-size: 12px;
+      font-weight: 650;
+      line-height: 1.15;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .month-slot-time {
+      width: fit-content;
+      max-width: 100%;
+      margin-top: 6px !important;
+      padding: 4px 7px;
+      border-radius: 999px;
+      background: rgba(15, 23, 42, .12);
+      color: #06213f;
+      font-size: 11px !important;
+      font-weight: 950 !important;
+    }
+
+    .month-more {
+      width: fit-content;
+      border: 0;
+      background: transparent;
+      color: #405477;
+      font-size: 13px;
+      font-weight: 950;
+      padding: 3px 0 0;
+      cursor: pointer;
+    }
+
+    .month-more:hover {
+      color: #0f766e;
+      text-decoration: underline;
+    }
+
+    .legend {
+      margin-top: 18px;
+      display: grid;
+      grid-template-columns: 1.1fr 1.6fr 1fr;
+      gap: 14px;
+    }
+
+    .legend-box {
+      padding: 14px;
+      border-radius: 16px;
+      background: #ffffff;
+      border: 1px solid #e2e8f0;
+      color: #0f172a;
+      box-shadow: 0 10px 26px rgba(15, 23, 42, .06);
+    }
+
+    .legend-box h4 {
+      margin: 0 0 10px;
+      font-size: 13px;
+      font-weight: 950;
+      color: #0f2a52;
+      text-transform: uppercase;
+    }
+
+    .legend-items {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+    }
+
+    .legend-pill {
+      padding: 8px 10px;
+      border-radius: 12px;
+      background: #f1f5f9;
+      font-size: 12px;
+      font-weight: 850;
+    }
+
+    .slot-modal-overlay {
+      position: fixed;
+      inset: 0;
+      z-index: 99999;
+      display: none;
+      align-items: center;
+      justify-content: center;
+      background: rgba(2, 6, 23, .75);
+      backdrop-filter: blur(8px);
+      padding: 20px;
+    }
+
+    .slot-modal-overlay.active {
+      display: flex;
+    }
+
+    .slot-modal {
+      width: min(680px, 94vw);
+      max-height: 88vh;
+      overflow: auto;
+      background: linear-gradient(180deg, #111827, #0f172a);
+      color: white;
+      border-radius: 24px;
+      padding: 28px;
+      border: 1px solid rgba(255,255,255,.15);
+      box-shadow: 0 30px 80px rgba(0,0,0,.45);
+      position: relative;
+    }
+
+    .slot-modal-close {
+      position: absolute;
+      top: 16px;
+      right: 16px;
+      width: 36px;
+      height: 36px;
+      border: 0;
+      border-radius: 12px;
+      background: rgba(255,255,255,.12);
+      color: white;
+      font-size: 22px;
+      cursor: pointer;
+    }
+
+    .slot-modal h2 {
+      margin: 0 0 20px;
+      font-size: 26px;
+      font-weight: 950;
+      padding-right: 42px;
+    }
+
+    .slot-detail {
+      display: flex;
+      justify-content: space-between;
+      gap: 20px;
+      padding: 12px 0;
+      border-bottom: 1px solid rgba(255,255,255,.1);
+      font-size: 15px;
+    }
+
+    .slot-detail strong {
+      color: #93c5fd;
+    }
+
+    .day-modal-list {
+      display: grid;
+      gap: 10px;
+      margin-top: 12px;
+    }
+
+    .day-modal-item {
+      border: 1px solid rgba(255,255,255,.12);
+      background: rgba(255,255,255,.07);
+      color: #fff;
+      border-radius: 16px;
+      padding: 12px;
+      text-align: left;
+      cursor: pointer;
+    }
+
+    .day-modal-item strong {
+      display: block;
+      font-weight: 950;
+    }
+
+    .day-modal-item span {
+      display: block;
+      color: rgba(255,255,255,.72);
+      font-size: 13px;
+      margin-top: 4px;
+    }
+
+    @media (max-width: 1000px) {
+      .planning-board-header {
+        align-items: flex-start;
+        flex-direction: column;
+      }
+
+      .legend {
+        grid-template-columns: 1fr;
+      }
+    }
+  </style>
+</head>
+
+<body class="shell-body">
+
+<div class="app-shell">
+
+  <aside class="app-sidebar">
+    <div class="app-sidebar-inner">
+
+      <div class="app-brand-card">
+        <div class="app-brand-row">
+          <div class="app-brand-logo">❤️</div>
+          <div>
+            <h2 class="app-brand-title">URGENCES</h2>
+          </div>
+        </div>
+      </div>
+
+      <nav class="sidebar-nav">
+        <div class="sidebar-nav-title">Navigation</div>
+
+        <a href="{% url 'dashboard' %}?y={{ y }}&m={{ m }}" class="sidebar-link">
+          <span class="sidebar-link-left">
+            <span class="sidebar-link-icon">📊</span>
+            <span class="sidebar-link-label">Dashboard</span>
+          </span>
+        </a>
+
+        <a href="{% url 'calendar' %}?y={{ y }}&m={{ m }}" class="sidebar-link active">
+          <span class="sidebar-link-left">
+            <span class="sidebar-link-icon">📅</span>
+            <span class="sidebar-link-label">Planning</span>
+          </span>
+        </a>
+
+        {% if is_manager %}
+          <a href="{% url 'admin_medecins_list' %}" class="sidebar-link">
+            <span class="sidebar-link-left">
+              <span class="sidebar-link-icon">👨‍⚕️</span>
+              <span class="sidebar-link-label">Médecins</span>
+            </span>
+          </a>
+
+          <a href="{% url 'indisponibilites_list' %}" class="sidebar-link">
+            <span class="sidebar-link-left">
+              <span class="sidebar-link-icon">🗓️</span>
+              <span class="sidebar-link-label">Absences</span>
+            </span>
+          </a>
+
+          <a href="{% url 'ai_recommendations' %}?y={{ y }}&m={{ m }}" class="sidebar-link">
+            <span class="sidebar-link-left">
+              <span class="sidebar-link-icon">🤖</span>
+              <span class="sidebar-link-label">IA planning</span>
+            </span>
+          </a>
+        {% else %}
+          <a href="{% url 'indisponibilites_list' %}" class="sidebar-link">
+            <span class="sidebar-link-left">
+              <span class="sidebar-link-icon">📋</span>
+              <span class="sidebar-link-label">Mes absences</span>
+            </span>
+          </a>
+
+          <a href="{% url 'indisponibilite_create' %}" class="sidebar-link">
+            <span class="sidebar-link-left">
+              <span class="sidebar-link-icon">➕</span>
+              <span class="sidebar-link-label">Nouvelle demande</span>
+            </span>
+          </a>
+        {% endif %}
+
+        <a href="{% url 'notifications_list' %}" class="sidebar-link">
+          <span class="sidebar-link-left">
+            <span class="sidebar-link-icon">🔔</span>
+            <span class="sidebar-link-label">Notifications</span>
+          </span>
+
+          {% if notifications_count and notifications_count > 0 %}
+            <span class="notif-badge">{{ notifications_count }}</span>
+          {% endif %}
+        </a>
+
+        <a href="{% url 'rapports' %}" class="sidebar-link">
+          <span class="sidebar-link-left">
+            <span class="sidebar-link-icon">🧾</span>
+            <span class="sidebar-link-label">Rapports</span>
+          </span>
+        </a>
+
+        <a href="{% url 'parametres' %}" class="sidebar-link">
+          <span class="sidebar-link-left">
+            <span class="sidebar-link-icon">⚙️</span>
+            <span class="sidebar-link-label">Paramètres</span>
+          </span>
+        </a>
+      </nav>
+
+      <div class="profile-card pro-profile-card">
+        <div class="avatar pro-avatar">{{ user.username|slice:":1"|upper }}</div>
+        <div>
+          <strong>{{ user.username }}</strong>
+          <small>{{ user_role_label }}</small>
+        </div>
+      </div>
+
+    </div>
+  </aside>
+
+  <main class="app-main">
+
+    <header class="app-topbar">
+      <div>
+        <h1>Planning des médecins</h1>
+        <p>{{ welcome_message }}</p>
+      </div>
+
+      <div class="top-actions">
+        <button id="themeToggle">🌙</button>
+        <a href="{% url 'export_affectations_csv' %}?y={{ y }}&m={{ m }}">CSV</a>
+        <a href="{% url 'export_planning_pdf' %}?y={{ y }}&m={{ m }}">PDF</a>
+        <a href="{% url 'deconnexion' %}" class="danger">Déconnexion</a>
+      </div>
+    </header>
+
+    <div class="app-content">
+
+      <div class="quick-bar">
+        {% if is_manager %}
+          <a href="{% url 'admin_medecins_list' %}" class="btn primary">👨‍⚕️ Médecins</a>
+          <a href="{% url 'indisponibilites_list' %}" class="btn">🗓️ Absences</a>
+          <button id="autoGenerateBtn" class="btn success" type="button">⚡ Générer</button>
+        {% else %}
+          <a href="{% url 'indisponibilite_create' %}" class="btn primary">➕ Absence</a>
+        {% endif %}
+      </div>
+
+      <div class="calendar-nav">
+        <a id="prevLink">←</a>
+        <h2 id="monthLabel">{{ month_label }}</h2>
+        <a id="nextLink">→</a>
+      </div>
+
+      <section class="planning-board">
+
+        <div class="planning-board-header">
+          <div class="planning-cross">✚</div>
+
+          <div class="planning-board-title">
+            <h2>Planning mensuel des gardes</h2>
+            <p>Vue claire des créneaux, médecins, spécialités et détails de chaque affectation.</p>
+          </div>
+        </div>
+
+        <div class="month-calendar">
+          <div class="month-weekdays">
+            <div class="month-weekday">Lundi</div>
+            <div class="month-weekday">Mardi</div>
+            <div class="month-weekday">Mercredi</div>
+            <div class="month-weekday">Jeudi</div>
+            <div class="month-weekday">Vendredi</div>
+            <div class="month-weekday">Samedi</div>
+            <div class="month-weekday">Dimanche</div>
+          </div>
+
+          <div id="monthGrid" class="month-grid"></div>
+        </div>
+
+        <div class="legend">
+          <div class="legend-box">
+            <h4>Légende</h4>
+            <div class="legend-items">
+              <div class="legend-pill">☀️ Jour : 08:00–16:00</div>
+              <div class="legend-pill">🌆 Soir : 16:00–00:00</div>
+              <div class="legend-pill">🌙 Nuit : 00:00–08:00</div>
+              <div class="legend-pill">+ autres : détails complets</div>
+            </div>
+          </div>
+
+          <div class="legend-box">
+            <h4>Informations</h4>
+            <div style="font-size:13px;line-height:1.55;color:#475569;font-weight:700;">
+              Chaque créneau affiche le médecin, sa spécialité et la plage horaire.
+            </div>
+          </div>
+
+          <div class="legend-box">
+            <h4>Actions</h4>
+            <div style="font-size:13px;line-height:1.55;color:#475569;font-weight:700;">
+              Cliquez sur un créneau pour consulter le détail complet.
+            </div>
+          </div>
+        </div>
+
+      </section>
+
+    </div>
+
+    <div class="floating-actions">
+      {% if is_manager %}
+        <button id="autoGenerateBtnFloating" class="fab primary" type="button">⚡</button>
+      {% endif %}
+    </div>
+
+  </main>
+</div>
+
+<div id="slotModal" class="slot-modal-overlay">
+  <div class="slot-modal">
+    <button id="slotModalClose" class="slot-modal-close" type="button">×</button>
+
+    <h2 id="slotDoctor">Détail du créneau</h2>
+
+    <div class="slot-detail"><strong>Médecin</strong><span id="slotMedecin">—</span></div>
+    <div class="slot-detail"><strong>Poste</strong><span id="slotPoste">—</span></div>
+    <div class="slot-detail"><strong>Date</strong><span id="slotDate">—</span></div>
+    <div class="slot-detail"><strong>Horaire</strong><span id="slotHoraire">—</span></div>
+    <div class="slot-detail"><strong>Spécialité</strong><span id="slotSpecialite">—</span></div>
+    <div class="slot-detail"><strong>Statut</strong><span id="slotStatut">—</span></div>
+  </div>
+</div>
+
+<div id="dayModal" class="slot-modal-overlay">
+  <div class="slot-modal">
+    <button id="dayModalClose" class="slot-modal-close" type="button">×</button>
+    <h2 id="dayModalTitle">Créneaux du jour</h2>
+    <div id="dayModalList" class="day-modal-list"></div>
+  </div>
+</div>
+
+<script>
+  window.__MONTH_DAYS__ = {{ month_days_json|safe }};
+  window.__EVENTS__ = {{ events_json|safe }};
+  window.__CURRENT__ = { y: {{ y }}, m: {{ m }} };
+</script>
+
+<script src="{% static 'js/theme.js' %}"></script>
+
+<script>
+(function () {
+  const monthDays = window.__MONTH_DAYS__ || [];
+  const events = window.__EVENTS__ || [];
+  const current = window.__CURRENT__ || {};
+  const monthGrid = document.getElementById("monthGrid");
+
+  const palette = [
+    "#d9a8c0", "#edbd4f", "#b6cb9b", "#bac8a8",
+    "#a8cbd6", "#aeb9dd", "#d3b08f", "#c5b2df",
+    "#f2c8a2", "#9fd4c9", "#d8b4fe", "#bfdbfe"
+  ];
+
+  function safeText(value) {
+    const div = document.createElement("div");
+    div.textContent = value || "";
+    return div.innerHTML;
+  }
+
+  function stableHash(value) {
+    const key = String(value || "unknown");
+    let hash = 0;
+    for (let i = 0; i < key.length; i++) {
+      hash = key.charCodeAt(i) + ((hash << 5) - hash);
+      hash = hash & hash;
+    }
+    return Math.abs(hash);
+  }
+
+  function doctorKey(event) {
+    return event.medecin_id || `${event.medecin_nom || ""}-${event.medecin_prenom || ""}`;
+  }
+
+  function doctorColor(event) {
+    return palette[stableHash(doctorKey(event)) % palette.length];
+  }
+
+  function doctorName(event) {
+    const nom = (event.medecin_nom || "").trim();
+    const prenom = (event.medecin_prenom || "").trim();
+    return `${nom} ${prenom}`.trim() || "Médecin";
+  }
+
+  function timeLabel(event) {
+    return `${event.heure_debut_effective || "—"} → ${event.heure_fin_effective || "—"}`;
+  }
+
+  function normalizeDate(value) {
+    if (!value) return "";
+    return String(value).slice(0, 10);
+  }
+
+  function getDayNumber(day) {
+    const d = normalizeDate(day.date);
+    if (!d) return "";
+    return String(Number(d.split("-")[2]));
+  }
+
+  function getJSDate(day) {
+    const d = normalizeDate(day.date);
+    if (!d) return null;
+    const parts = d.split("-").map(Number);
+    return new Date(parts[0], parts[1] - 1, parts[2]);
+  }
+
+  function getMondayOffset() {
+    const first = monthDays.find(day => normalizeDate(day.date));
+    const jsDate = first ? getJSDate(first) : null;
+    if (!jsDate) return 0;
+
+    const nativeDay = jsDate.getDay();
+    return nativeDay === 0 ? 6 : nativeDay - 1;
+  }
+
+  function eventsByDate() {
+    return events.reduce((acc, event) => {
+      const d = normalizeDate(event.date);
+      if (!d) return acc;
+      if (!acc[d]) acc[d] = [];
+      acc[d].push(event);
+      return acc;
+    }, {});
+  }
+
+  function sortEvents(list) {
+    return list.sort((a, b) => {
+      const da = String(a.heure_debut_effective || "");
+      const db = String(b.heure_debut_effective || "");
+      if (da !== db) return da.localeCompare(db);
+      return doctorName(a).localeCompare(doctorName(b));
+    });
+  }
+
+  function openSlotModal(event) {
+    document.getElementById("slotDoctor").textContent = doctorName(event);
+    document.getElementById("slotMedecin").textContent = doctorName(event);
+    document.getElementById("slotPoste").textContent = event.poste || "—";
+    document.getElementById("slotDate").textContent = event.date || "—";
+    document.getElementById("slotHoraire").textContent = timeLabel(event);
+    document.getElementById("slotSpecialite").textContent = event.specialite || "—";
+    document.getElementById("slotStatut").textContent = event.statut || "—";
+    document.getElementById("slotModal").classList.add("active");
+  }
+
+  function closeSlotModal() {
+    document.getElementById("slotModal").classList.remove("active");
+  }
+
+  function openDayModal(dateValue, list) {
+    const modal = document.getElementById("dayModal");
+    const title = document.getElementById("dayModalTitle");
+    const holder = document.getElementById("dayModalList");
+
+    title.textContent = `Créneaux du ${dateValue}`;
+    holder.innerHTML = "";
+
+    sortEvents([...list]).forEach(event => {
+      const btn = document.createElement("button");
+      btn.type = "button";
+      btn.className = "day-modal-item";
+      btn.innerHTML = `
+        <strong>${safeText(doctorName(event))}</strong>
+        <span>${safeText(event.specialite || "Spécialité")} — ${safeText(timeLabel(event))}</span>
+        <span>${safeText(event.poste || "Poste")} — ${safeText(event.statut || "Statut")}</span>
+      `;
+      btn.addEventListener("click", function () {
+        closeDayModal();
+        openSlotModal(event);
+      });
+      holder.appendChild(btn);
+    });
+
+    modal.classList.add("active");
+  }
+
+  function closeDayModal() {
+    document.getElementById("dayModal").classList.remove("active");
+  }
+
+  function renderEventCard(event) {
+    const card = document.createElement("button");
+    card.type = "button";
+    card.className = "month-slot";
+    card.style.setProperty("--doctor-bg", doctorColor(event));
+
+    card.innerHTML = `
+      <strong>${safeText(doctorName(event))}</strong>
+      <span>${safeText(event.specialite || "Spécialité")}</span>
+      <span class="month-slot-time">🕒 ${safeText(timeLabel(event))}</span>
+    `;
+
+    card.addEventListener("click", function () {
+      openSlotModal(event);
+    });
+
+    return card;
+  }
+
+  function renderMonth() {
+    const grouped = eventsByDate();
+    const offset = getMondayOffset();
+
+    monthGrid.innerHTML = "";
+
+    for (let i = 0; i < offset; i++) {
+      const empty = document.createElement("div");
+      empty.className = "month-day is-empty";
+      monthGrid.appendChild(empty);
+    }
+
+    monthDays.forEach(day => {
+      const dateValue = normalizeDate(day.date);
+      const dayEvents = sortEvents([...(grouped[dateValue] || [])]);
+
+      const cell = document.createElement("div");
+      cell.className = "month-day";
+
+      if (day.is_today || day.today) {
+        cell.classList.add("is-today");
+      }
+
+      cell.innerHTML = `
+        <div class="month-day-number">${safeText(getDayNumber(day))}</div>
+        <div class="month-slots"></div>
+      `;
+
+      const list = cell.querySelector(".month-slots");
+
+      dayEvents.slice(0, 3).forEach(event => {
+        list.appendChild(renderEventCard(event));
+      });
+
+      if (dayEvents.length > 3) {
+        const more = document.createElement("button");
+        more.type = "button";
+        more.className = "month-more";
+        more.textContent = `+ ${dayEvents.length - 3} autres`;
+        more.addEventListener("click", function () {
+          openDayModal(dateValue, dayEvents);
+        });
+        list.appendChild(more);
+      }
+
+      monthGrid.appendChild(cell);
+    });
+  }
+
+  function wireNavigation() {
+    const y = Number(current.y);
+    const m = Number(current.m);
+
+    if (!y || !m) return;
+
+    let prevY = y;
+    let prevM = m - 1;
+    let nextY = y;
+    let nextM = m + 1;
+
+    if (prevM < 1) {
+      prevM = 12;
+      prevY -= 1;
+    }
+
+    if (nextM > 12) {
+      nextM = 1;
+      nextY += 1;
+    }
+
+    const prevLink = document.getElementById("prevLink");
+    const nextLink = document.getElementById("nextLink");
+
+    if (prevLink) prevLink.href = `?y=${prevY}&m=${prevM}`;
+    if (nextLink) nextLink.href = `?y=${nextY}&m=${nextM}`;
+  }
+
+  function wireAutoGenerate() {
+    const y = Number(current.y);
+    const m = Number(current.m);
+    const url = `{% url 'generate_month_schedule_specialites' %}?y=${y}&m=${m}`;
+
+    ["autoGenerateBtn", "autoGenerateBtnFloating"].forEach((id) => {
+      const btn = document.getElementById(id);
+      if (!btn) return;
+
+      btn.addEventListener("click", () => {
+        if (confirm("Générer automatiquement le planning pour ce mois ?")) {
+          window.location.href = url;
+        }
+      });
+    });
+  }
+
+  function wireModals() {
+    const slotModal = document.getElementById("slotModal");
+    const slotClose = document.getElementById("slotModalClose");
+    const dayModal = document.getElementById("dayModal");
+    const dayClose = document.getElementById("dayModalClose");
+
+    if (slotClose) slotClose.addEventListener("click", closeSlotModal);
+    if (dayClose) dayClose.addEventListener("click", closeDayModal);
+
+    if (slotModal) {
+      slotModal.addEventListener("click", function (event) {
+        if (event.target === slotModal) closeSlotModal();
+      });
+    }
+
+    if (dayModal) {
+      dayModal.addEventListener("click", function (event) {
+        if (event.target === dayModal) closeDayModal();
+      });
+    }
+
+    document.addEventListener("keydown", function (event) {
+      if (event.key === "Escape") {
+        closeSlotModal();
+        closeDayModal();
+      }
+    });
+  }
+
+  document.addEventListener("DOMContentLoaded", function () {
+    wireNavigation();
+    wireAutoGenerate();
+    wireModals();
+    renderMonth();
+  });
+})();
+</script>
+
+</body>
+</html>

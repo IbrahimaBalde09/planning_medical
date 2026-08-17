@@ -1,0 +1,121 @@
+{% load static %}
+<!DOCTYPE html>
+<html lang="fr" data-theme="dark">
+<head>
+  <meta charset="UTF-8">
+  <title>Planning classique — {{ month_label }}</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+
+  <link rel="stylesheet" href="{% static 'css/calendar.css' %}?v=40">
+</head>
+
+<body>
+  <div class="app">
+    <header class="topbar">
+      <div>
+        <h1>Planning classique</h1>
+        <p>{{ month_label }} — affichage simple du planning</p>
+      </div>
+
+      <div class="topbar-actions">
+        <a class="btn" href="{% url 'calendar' %}?y={{ y }}&m={{ m }}">Interface premium</a>
+        <a class="btn" href="{% url 'dashboard' %}?y={{ y }}&m={{ m }}">Dashboard</a>
+        <a class="btn" href="{% url 'export_affectations_csv' %}?y={{ y }}&m={{ m }}">CSV</a>
+        <a class="btn" href="{% url 'export_planning_pdf' %}?y={{ y }}&m={{ m }}">PDF</a>
+        <a class="btn danger" href="{% url 'deconnexion' %}">Déconnexion</a>
+      </div>
+    </header>
+
+    <section class="toolbar">
+      <div class="month-nav">
+        <a class="nav-btn" id="prevLink" href="#">←</a>
+        <strong id="monthLabel">{{ month_label }}</strong>
+        <a class="nav-btn" id="nextLink" href="#">→</a>
+      </div>
+
+      <input id="searchInput" class="search" type="text" placeholder="Rechercher médecin, poste, spécialité...">
+    </section>
+
+    {% if planning_data_missing %}
+      <div class="alert">
+        Les données du planning sont indisponibles.
+      </div>
+    {% endif %}
+
+    <section class="calendar-wrap">
+      <div class="calendar-head">
+        <div class="weekday">LUN</div>
+        <div class="weekday">MAR</div>
+        <div class="weekday">MER</div>
+        <div class="weekday">JEU</div>
+        <div class="weekday">VEN</div>
+        <div class="weekday">SAM</div>
+        <div class="weekday">DIM</div>
+      </div>
+
+      <div id="calendarGrid" class="calendar-grid">
+        <div class="empty-hint">Chargement du planning…</div>
+      </div>
+    </section>
+  </div>
+
+  <div id="medicalModal" class="modal-overlay" aria-hidden="true">
+    <div class="modal">
+      <div class="modal-top">
+        <div>
+          <div id="modalTitle" class="modal-title-main">Détails</div>
+          <div id="modalSubtitle" class="modal-subtitle">—</div>
+        </div>
+        <button id="modalClose" class="modal-close" type="button">✕</button>
+      </div>
+
+      <div class="modal-body">
+        <div class="modal-grid">
+          <div class="modal-card">
+            <div class="modal-k">Médecin</div>
+            <div class="modal-v" id="modalDoctor">—</div>
+          </div>
+          <div class="modal-card">
+            <div class="modal-k">Spécialité</div>
+            <div class="modal-v" id="modalSpeciality">—</div>
+          </div>
+          <div class="modal-card">
+            <div class="modal-k">Poste</div>
+            <div class="modal-v" id="modalPoste">—</div>
+          </div>
+          <div class="modal-card">
+            <div class="modal-k">Horaire</div>
+            <div class="modal-v" id="modalTime">—</div>
+          </div>
+          <div class="modal-card">
+            <div class="modal-k">Statut</div>
+            <div class="modal-v">
+              <span id="modalStatus" class="status-pill">AUTO</span>
+            </div>
+          </div>
+          <div class="modal-card">
+            <div class="modal-k">ID affectation</div>
+            <div class="modal-v mono" id="modalAffectationId">—</div>
+          </div>
+        </div>
+
+        <textarea id="modalComment" class="modal-textarea" rows="3" placeholder="Commentaire..."></textarea>
+      </div>
+
+      <div class="modal-actions">
+        <button class="btn" id="modalSecondary" type="button">Fermer</button>
+        <button class="btn primary" id="modalPrimary" type="button">OK</button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    window.__MONTH_DAYS__ = {{ month_days_json|safe }};
+    window.__EVENTS__ = {{ events_json|safe }};
+    window.__IS_MANAGER__ = {{ is_manager|yesno:"true,false" }};
+    window.__CURRENT__ = { y: {{ y }}, m: {{ m }} };
+  </script>
+
+  <script src="{% static 'js/calendar.js' %}?v=40"></script>
+</body>
+</html>

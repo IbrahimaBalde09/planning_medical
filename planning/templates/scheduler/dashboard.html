@@ -1,0 +1,768 @@
+{% load static %}
+<!DOCTYPE html>
+<html lang="fr" data-theme="dark">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Dashboard — Planning médical</title>
+
+  <link rel="stylesheet" href="{% static 'css/calendar.css' %}">
+  <link rel="stylesheet" href="{% static 'css/app_shell.css' %}">
+
+  <style>
+    .app-main {
+      background:
+        radial-gradient(circle at top left, rgba(0, 186, 199, .16), transparent 32%),
+        radial-gradient(circle at top right, rgba(59, 130, 246, .16), transparent 30%),
+        #f4f8fb;
+      color: #102033;
+    }
+
+    .app-topbar {
+      background: #ffffff;
+      border: 1px solid rgba(15, 23, 42, .08);
+      box-shadow: 0 18px 50px rgba(15, 23, 42, .08);
+      border-radius: 28px;
+      color: #102033;
+    }
+
+    .app-topbar h1 {
+      color: #102033;
+      font-size: clamp(32px, 4vw, 52px);
+      letter-spacing: -.04em;
+      margin-bottom: 8px;
+    }
+
+    .app-topbar p {
+      color: #64748b;
+      font-size: 16px;
+      max-width: 720px;
+      line-height: 1.6;
+    }
+
+    .top-actions a,
+    .top-actions button {
+      background: #f8fafc;
+      color: #102033;
+      border: 1px solid #e2e8f0;
+      box-shadow: 0 8px 22px rgba(15, 23, 42, .06);
+    }
+
+    .top-actions a:hover,
+    .top-actions button:hover {
+      background: #eef8fb;
+      border-color: rgba(0, 186, 199, .28);
+    }
+
+    .top-actions .danger {
+      color: #dc2626;
+      background: #fff5f5;
+      border-color: rgba(220, 38, 38, .18);
+    }
+
+    .medical-hero {
+      margin-top: 22px;
+      display: grid;
+      grid-template-columns: 1.35fr .75fr;
+      gap: 22px;
+    }
+
+    .medical-panel {
+      background: rgba(255,255,255,.92);
+      border: 1px solid rgba(15, 23, 42, .08);
+      box-shadow: 0 20px 55px rgba(15, 23, 42, .08);
+      border-radius: 30px;
+      padding: 28px;
+      overflow: hidden;
+    }
+
+    .hero-card {
+      position: relative;
+      min-height: 330px;
+      background:
+        linear-gradient(135deg, rgba(0,186,199,.12), rgba(59,130,246,.10)),
+        #ffffff;
+    }
+
+    .hero-card::after {
+      content: "";
+      position: absolute;
+      width: 260px;
+      height: 260px;
+      border-radius: 999px;
+      right: -90px;
+      top: -90px;
+      background: radial-gradient(circle, rgba(0,186,199,.22), transparent 70%);
+    }
+
+    .hero-chip {
+      width: fit-content;
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      padding: 9px 14px;
+      border-radius: 999px;
+      background: #e6f9fb;
+      color: #008896;
+      font-weight: 950;
+      border: 1px solid rgba(0, 186, 199, .20);
+      font-size: 13px;
+    }
+
+    .hero-title {
+      position: relative;
+      z-index: 1;
+      margin: 24px 0 12px;
+      color: #102033;
+      font-size: clamp(34px, 4.5vw, 62px);
+      line-height: 1.02;
+      letter-spacing: -.055em;
+      max-width: 780px;
+    }
+
+    .hero-subtitle {
+      position: relative;
+      z-index: 1;
+      color: #64748b;
+      font-size: 17px;
+      line-height: 1.75;
+      max-width: 760px;
+      margin: 0;
+    }
+
+    .kpi-grid {
+      position: relative;
+      z-index: 1;
+      margin-top: 28px;
+      display: grid;
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+      gap: 14px;
+    }
+
+    .kpi-card {
+      padding: 18px;
+      border-radius: 24px;
+      background: #f8fafc;
+      border: 1px solid #e2e8f0;
+    }
+
+    .kpi-icon {
+      width: 42px;
+      height: 42px;
+      display: grid;
+      place-items: center;
+      border-radius: 15px;
+      background: #e6f9fb;
+      margin-bottom: 12px;
+      font-size: 20px;
+    }
+
+    .kpi-label {
+      color: #64748b;
+      font-weight: 850;
+      font-size: 13px;
+    }
+
+    .kpi-value {
+      margin-top: 8px;
+      color: #102033;
+      font-size: 38px;
+      font-weight: 950;
+      line-height: 1;
+      letter-spacing: -.04em;
+    }
+
+    .kpi-note {
+      margin-top: 7px;
+      color: #94a3b8;
+      font-size: 12px;
+      font-weight: 700;
+    }
+
+    .actions-card h2,
+    .medical-panel h2 {
+      margin: 0;
+      color: #102033;
+      font-size: 24px;
+      letter-spacing: -.03em;
+    }
+
+    .panel-subtitle {
+      margin: 8px 0 0;
+      color: #64748b;
+      line-height: 1.55;
+      font-size: 14px;
+    }
+
+    .quick-actions {
+      margin-top: 22px;
+      display: grid;
+      gap: 12px;
+    }
+
+    .quick-action {
+      min-height: 62px;
+      padding: 0 18px;
+      border-radius: 20px;
+      text-decoration: none;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      background: #f8fafc;
+      color: #102033;
+      border: 1px solid #e2e8f0;
+      font-weight: 950;
+      transition: .18s ease;
+    }
+
+    .quick-action:hover {
+      transform: translateX(4px);
+      background: #eef8fb;
+      border-color: rgba(0,186,199,.28);
+    }
+
+    .quick-action.primary {
+      background: linear-gradient(135deg, #00b7c7, #2563eb);
+      color: #ffffff;
+      border: 0;
+      box-shadow: 0 18px 38px rgba(0, 186, 199, .22);
+    }
+
+    .quick-action.green {
+      background: #e8fbf3;
+      color: #047857;
+      border-color: rgba(16,185,129,.20);
+    }
+
+    .quick-action.purple {
+      background: #f3e8ff;
+      color: #7e22ce;
+      border-color: rgba(126,34,206,.18);
+    }
+
+    .dashboard-sections {
+      margin-top: 22px;
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 22px;
+    }
+
+    .panel-header {
+      display: flex;
+      align-items: flex-start;
+      justify-content: space-between;
+      gap: 14px;
+      margin-bottom: 22px;
+    }
+
+    .chart-list {
+      display: grid;
+      gap: 16px;
+    }
+
+    .chart-row {
+      display: grid;
+      gap: 8px;
+    }
+
+    .chart-row-top {
+      display: flex;
+      justify-content: space-between;
+      gap: 14px;
+      color: #102033;
+      font-weight: 900;
+      font-size: 14px;
+    }
+
+    .chart-row-top span {
+      color: #64748b;
+    }
+
+    .progress-track {
+      height: 12px;
+      background: #e2e8f0;
+      border-radius: 999px;
+      overflow: hidden;
+    }
+
+    .progress-fill {
+      height: 100%;
+      border-radius: 999px;
+      background: linear-gradient(90deg, #00b7c7, #2563eb);
+    }
+
+    .doctor-list {
+      display: grid;
+      gap: 12px;
+    }
+
+    .doctor-item {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 14px;
+      padding: 14px;
+      border-radius: 22px;
+      background: #f8fafc;
+      border: 1px solid #e2e8f0;
+    }
+
+    .doctor-left {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+    }
+
+    .doctor-avatar-dashboard {
+      width: 48px;
+      height: 48px;
+      border-radius: 17px;
+      display: grid;
+      place-items: center;
+      background: linear-gradient(135deg, #00b7c7, #2563eb);
+      color: white;
+      font-weight: 950;
+      box-shadow: 0 12px 25px rgba(0, 186, 199, .20);
+    }
+
+    .doctor-name-dashboard {
+      color: #102033;
+      font-weight: 950;
+    }
+
+    .doctor-meta-dashboard {
+      color: #64748b;
+      font-size: 12px;
+      font-weight: 750;
+      margin-top: 3px;
+    }
+
+    .doctor-count {
+      min-width: 48px;
+      height: 42px;
+      padding: 0 12px;
+      border-radius: 15px;
+      display: grid;
+      place-items: center;
+      background: #e6f9fb;
+      color: #008896;
+      font-weight: 950;
+      font-size: 18px;
+    }
+
+    .alert-list {
+      display: grid;
+      gap: 12px;
+    }
+
+    .alert-item {
+      padding: 15px;
+      border-radius: 20px;
+      background: #f8fafc;
+      border: 1px solid #e2e8f0;
+    }
+
+    .alert-item h4 {
+      margin: 0 0 6px;
+      color: #102033;
+      font-size: 14px;
+      font-weight: 950;
+    }
+
+    .alert-item p {
+      margin: 0;
+      color: #64748b;
+      line-height: 1.55;
+      font-size: 13px;
+    }
+
+    .empty-state {
+      padding: 20px;
+      border-radius: 20px;
+      background: #f8fafc;
+      color: #64748b;
+      border: 1px solid #e2e8f0;
+      font-weight: 800;
+    }
+
+    .app-brand-subtitle,
+    .hospital-logo div:not(.hospital-logo-mark),
+    .hospital-title p {
+      display: none !important;
+    }
+
+    @media (max-width: 1200px) {
+      .medical-hero,
+      .dashboard-sections {
+        grid-template-columns: 1fr;
+      }
+
+      .kpi-grid {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+      }
+    }
+
+    @media (max-width: 700px) {
+      .kpi-grid {
+        grid-template-columns: 1fr;
+      }
+
+      .medical-panel {
+        padding: 20px;
+      }
+
+      .hero-title {
+        font-size: 34px;
+      }
+    }
+  </style>
+</head>
+
+<body class="shell-body">
+
+<div class="app-shell">
+
+  <aside class="app-sidebar">
+    <div class="app-sidebar-inner">
+
+      <section class="app-brand-card">
+        <div class="app-brand-row">
+          <div class="app-brand-logo">✚</div>
+          <div>
+            <h2 class="app-brand-title">URGENCES</h2>
+          </div>
+        </div>
+      </section>
+
+      <nav class="sidebar-nav">
+        <div class="sidebar-nav-title">Navigation</div>
+
+        <a href="{% url 'dashboard' %}?y={{ y }}&m={{ m }}" class="sidebar-link active">
+          <div class="sidebar-link-left">
+            <div class="sidebar-link-icon">📊</div>
+            <span class="sidebar-link-label">Dashboard</span>
+          </div>
+        </a>
+
+        <a href="{% url 'calendar' %}?y={{ y }}&m={{ m }}" class="sidebar-link">
+          <div class="sidebar-link-left">
+            <div class="sidebar-link-icon">📅</div>
+            <span class="sidebar-link-label">Planning</span>
+          </div>
+        </a>
+
+        {% if is_manager %}
+          <a href="{% url 'admin_medecins_list' %}" class="sidebar-link">
+            <div class="sidebar-link-left">
+              <div class="sidebar-link-icon">👨‍⚕️</div>
+              <span class="sidebar-link-label">Médecins</span>
+            </div>
+          </a>
+
+          <a href="{% url 'indisponibilites_list' %}" class="sidebar-link">
+            <div class="sidebar-link-left">
+              <div class="sidebar-link-icon">🗓️</div>
+              <span class="sidebar-link-label">Absences</span>
+            </div>
+          </a>
+
+          <a href="{% url 'ai_recommendations' %}?y={{ y }}&m={{ m }}" class="sidebar-link">
+            <div class="sidebar-link-left">
+              <div class="sidebar-link-icon">🤖</div>
+              <span class="sidebar-link-label">IA planning</span>
+            </div>
+          </a>
+        {% else %}
+          <a href="{% url 'indisponibilites_list' %}" class="sidebar-link">
+            <div class="sidebar-link-left">
+              <div class="sidebar-link-icon">📋</div>
+              <span class="sidebar-link-label">Mes absences</span>
+            </div>
+          </a>
+
+          <a href="{% url 'indisponibilite_create' %}" class="sidebar-link">
+            <div class="sidebar-link-left">
+              <div class="sidebar-link-icon">➕</div>
+              <span class="sidebar-link-label">Nouvelle demande</span>
+            </div>
+          </a>
+        {% endif %}
+
+        <a href="{% url 'notifications_list' %}" class="sidebar-link">
+          <div class="sidebar-link-left">
+            <div class="sidebar-link-icon">🔔</div>
+            <span class="sidebar-link-label">Notifications</span>
+          </div>
+        </a>
+
+        <a href="{% url 'rapports' %}" class="sidebar-link">
+          <div class="sidebar-link-left">
+            <div class="sidebar-link-icon">🧾</div>
+            <span class="sidebar-link-label">Rapports</span>
+          </div>
+        </a>
+
+        <a href="{% url 'parametres' %}" class="sidebar-link">
+          <div class="sidebar-link-left">
+            <div class="sidebar-link-icon">⚙️</div>
+            <span class="sidebar-link-label">Paramètres</span>
+          </div>
+        </a>
+      </nav>
+
+      <section class="app-profile-card">
+        <div class="profile-row">
+          <div class="profile-avatar">{{ user.username|slice:":1"|upper }}</div>
+          <div>
+            <h3 class="profile-name">{{ user.username }}</h3>
+            <p class="profile-role">
+              {% if is_manager %}Administrateur{% else %}Médecin{% endif %}
+            </p>
+          </div>
+        </div>
+      </section>
+
+    </div>
+  </aside>
+
+  <main class="app-main">
+
+    <header class="app-topbar">
+      <div>
+        <h1>Tableau de bord</h1>
+        <p>Suivi clair et moderne du planning médical : affectations, médecins, postes et points à surveiller.</p>
+      </div>
+
+      <div class="top-actions">
+        <button id="themeToggle" type="button">🌙 Mode</button>
+        <a href="{% url 'calendar' %}?y={{ y }}&m={{ m }}">📅 Planning</a>
+        <a href="{% url 'export_affectations_csv' %}?y={{ y }}&m={{ m }}">CSV</a>
+        <a href="{% url 'export_planning_pdf' %}?y={{ y }}&m={{ m }}">PDF</a>
+        <a href="{% url 'deconnexion' %}" class="danger">Déconnexion</a>
+      </div>
+    </header>
+
+    <div class="app-content">
+
+      <section class="medical-hero">
+
+        <div class="medical-panel hero-card">
+          <div class="hero-chip">🩺 Vue médicale — {{ month_label }}</div>
+
+          <h2 class="hero-title">
+            Une vision simple du planning hospitalier.
+          </h2>
+
+          <p class="hero-subtitle">
+            Contrôlez rapidement la charge du mois, les médecins planifiés, les postes couverts
+            et les journées qui nécessitent une attention.
+          </p>
+
+          <div class="kpi-grid">
+            <div class="kpi-card">
+              <div class="kpi-icon">📌</div>
+              <div class="kpi-label">Affectations</div>
+              <div class="kpi-value">{{ total_affectations }}</div>
+              <div class="kpi-note">Total du mois</div>
+            </div>
+
+            <div class="kpi-card">
+              <div class="kpi-icon">👨‍⚕️</div>
+              <div class="kpi-label">Médecins</div>
+              <div class="kpi-value">{{ total_medecins }}</div>
+              <div class="kpi-note">Médecins planifiés</div>
+            </div>
+
+            <div class="kpi-card">
+              <div class="kpi-icon">🏥</div>
+              <div class="kpi-label">Postes</div>
+              <div class="kpi-value">{{ total_postes }}</div>
+              <div class="kpi-note">Postes couverts</div>
+            </div>
+
+            <div class="kpi-card">
+              <div class="kpi-icon">⚠️</div>
+              <div class="kpi-label">Jours vides</div>
+              <div class="kpi-value">{{ nb_jours_sans_affectations }}</div>
+              <div class="kpi-note">À vérifier</div>
+            </div>
+          </div>
+        </div>
+
+        <div class="medical-panel actions-card">
+          <h2>Actions rapides</h2>
+          <p class="panel-subtitle">Accès direct aux tâches importantes.</p>
+
+          <div class="quick-actions">
+            <a class="quick-action primary" href="{% url 'calendar' %}?y={{ y }}&m={{ m }}">
+              <span>📅 Ouvrir le planning</span>
+              <span>→</span>
+            </a>
+
+            {% if is_manager %}
+              <a class="quick-action green" href="{% url 'admin_medecins_list' %}">
+                <span>👨‍⚕️ Gérer les médecins</span>
+                <span>→</span>
+              </a>
+
+              <a class="quick-action" href="{% url 'indisponibilites_list' %}">
+                <span>🗓️ Voir les absences</span>
+                <span>→</span>
+              </a>
+
+              <a class="quick-action purple" href="{% url 'ai_recommendations' %}?y={{ y }}&m={{ m }}">
+                <span>🤖 IA planning</span>
+                <span>→</span>
+              </a>
+            {% else %}
+              <a class="quick-action green" href="{% url 'indisponibilites_list' %}">
+                <span>📋 Mes absences</span>
+                <span>→</span>
+              </a>
+
+              <a class="quick-action" href="{% url 'indisponibilite_create' %}">
+                <span>➕ Nouvelle demande</span>
+                <span>→</span>
+              </a>
+            {% endif %}
+          </div>
+        </div>
+
+      </section>
+
+      <section class="dashboard-sections">
+
+        <div class="medical-panel">
+          <div class="panel-header">
+            <div>
+              <h2>Répartition par statut</h2>
+              <p class="panel-subtitle">État actuel des affectations.</p>
+            </div>
+          </div>
+
+          <div class="chart-list">
+            {% for row in status_chart %}
+              <div class="chart-row">
+                <div class="chart-row-top">
+                  <strong>{{ row.label }}</strong>
+                  <span>{{ row.value }} • {{ row.percent }}%</span>
+                </div>
+                <div class="progress-track">
+                  <div class="progress-fill" style="width: {{ row.percent }}%;"></div>
+                </div>
+              </div>
+            {% empty %}
+              <div class="empty-state">Aucune donnée disponible.</div>
+            {% endfor %}
+          </div>
+        </div>
+
+        <div class="medical-panel">
+          <div class="panel-header">
+            <div>
+              <h2>Médecins les plus sollicités</h2>
+              <p class="panel-subtitle">Volume d’affectations sur le mois.</p>
+            </div>
+          </div>
+
+          <div class="doctor-list">
+            {% for med in top_medecins %}
+              <div class="doctor-item">
+                <div class="doctor-left">
+                  <div class="doctor-avatar-dashboard">
+                    {{ med.nom|slice:":2"|upper }}
+                  </div>
+
+                  <div>
+                    <div class="doctor-name-dashboard">Dr {{ med.nom }}</div>
+                    <div class="doctor-meta-dashboard">Affectations mensuelles</div>
+                  </div>
+                </div>
+
+                <div class="doctor-count">{{ med.n }}</div>
+              </div>
+            {% empty %}
+              <div class="empty-state">Aucun médecin à afficher.</div>
+            {% endfor %}
+          </div>
+        </div>
+
+      </section>
+
+      <section class="dashboard-sections">
+
+        <div class="medical-panel">
+          <div class="panel-header">
+            <div>
+              <h2>Répartition par poste</h2>
+              <p class="panel-subtitle">Couverture des différents postes.</p>
+            </div>
+          </div>
+
+          <div class="chart-list">
+            {% for row in postes_chart %}
+              <div class="chart-row">
+                <div class="chart-row-top">
+                  <strong>{{ row.label }}</strong>
+                  <span>{{ row.value }}</span>
+                </div>
+                <div class="progress-track">
+                  <div class="progress-fill" style="width: {{ row.percent }}%;"></div>
+                </div>
+              </div>
+            {% empty %}
+              <div class="empty-state">Aucune donnée disponible.</div>
+            {% endfor %}
+          </div>
+        </div>
+
+        <div class="medical-panel">
+          <div class="panel-header">
+            <div>
+              <h2>Points à surveiller</h2>
+              <p class="panel-subtitle">Informations utiles pour le pilotage.</p>
+            </div>
+          </div>
+
+          <div class="alert-list">
+            <div class="alert-item">
+              <h4>Créneaux validés</h4>
+              <p>{{ affectations_validees }} affectation(s) validée(s).</p>
+            </div>
+
+            <div class="alert-item">
+              <h4>Créneaux proposés</h4>
+              <p>{{ affectations_proposees }} affectation(s) en attente.</p>
+            </div>
+
+            <div class="alert-item">
+              <h4>Créneaux annulés</h4>
+              <p>{{ affectations_annulees }} affectation(s) annulée(s).</p>
+            </div>
+
+            <div class="alert-item">
+              <h4>Jours sans affectation</h4>
+              <p>
+                {% if jours_sans_affectations %}
+                  {% for d in jours_sans_affectations %}
+                    {{ d|date:"d/m/Y" }}{% if not forloop.last %}, {% endif %}
+                  {% endfor %}
+                {% else %}
+                  Aucun jour vide détecté.
+                {% endif %}
+              </p>
+            </div>
+          </div>
+        </div>
+
+      </section>
+
+    </div>
+
+  </main>
+
+</div>
+
+<script src="{% static 'js/theme.js' %}"></script>
+</body>
+</html>

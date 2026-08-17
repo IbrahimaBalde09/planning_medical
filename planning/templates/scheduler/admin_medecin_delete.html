@@ -1,0 +1,32 @@
+{% load static %}
+<!DOCTYPE html>
+<html lang="fr" data-theme="dark">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Supprimer médecin — Admin métier</title>
+  <link rel="stylesheet" href="{% static 'css/calendar.css' %}">
+</head>
+<body>
+  <main class="main">
+    <div class="topbar">
+      <div class="topbar-left"><div class="brand"><div class="brand-badge">H</div><div><div class="brand-title">Supprimer un médecin</div><div class="brand-sub">Admin métier</div></div></div></div>
+      <div class="topbar-right"><a class="topbar-btn" href="{% url 'admin_medecins_list' %}">← Retour</a></div>
+    </div>
+
+    <div class="card" style="padding:18px; margin-top:18px; max-width:760px;">
+      <p>Confirmer la suppression de <strong>Dr {{ item.nom }} {{ item.prenom }}</strong> ?</p>
+      <form method="post">
+        {% csrf_token %}
+        <div style="margin:12px 0;">{{ form.confirm }} {{ form.confirm.label }}</div>
+        {% if form.confirm.errors %}<div>{{ form.confirm.errors }}</div>{% endif %}
+        <div style="display:flex; gap:10px; margin-top:18px;">
+          <button class="btn danger" type="submit">Supprimer</button>
+          <a class="btn" href="{% url 'admin_medecins_list' %}">Annuler</a>
+        </div>
+      </form>
+    </div>
+  </main>
+  <script src="{% static 'js/theme.js' %}"></script>
+</body>
+</html>

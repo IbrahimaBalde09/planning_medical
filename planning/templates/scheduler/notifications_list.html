@@ -1,0 +1,107 @@
+{% load static %}
+<!DOCTYPE html>
+<html lang="fr" data-theme="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1"/>
+  <title>Notifications — Hopital.fr</title>
+  <link rel="stylesheet" href="{% static 'css/calendar.css' %}">
+  <style>
+    .notif-row { display: flex; align-items: flex-start; gap: 14px; padding: 14px 16px; border-radius: 12px; }
+    .notif-row.unread { background: rgba(56, 189, 248, .08); border: 1px solid rgba(56, 189, 248, .25); }
+    .notif-row.read { opacity: .65; }
+    .notif-icon { font-size: 20px; line-height: 1; margin-top: 2px; }
+    .notif-body { flex: 1; min-width: 0; }
+    .notif-title { font-weight: 700; margin-bottom: 2px; }
+    .notif-message { color: var(--muted, #9aa4b2); font-size: 14px; margin-bottom: 6px; }
+    .notif-meta { font-size: 12px; color: var(--muted, #9aa4b2); display: flex; gap: 10px; align-items: center; flex-wrap: wrap; }
+    .notif-type-badge { font-size: 11px; padding: 2px 8px; border-radius: 999px; background: rgba(255,255,255,.08); }
+  </style>
+</head>
+<body>
+  <main class="main">
+    <div class="topbar">
+      <div class="topbar-left">
+        <div class="brand">
+          <div class="brand-badge">H</div>
+          <div class="brand-text">
+            <div class="brand-title">Hopital.fr</div>
+            <div class="brand-sub">Notifications</div>
+          </div>
+        </div>
+      </div>
+
+      <div class="topbar-right">
+        {% if is_manager %}
+          <a class="topbar-btn" href="{% url 'parametres' %}">← Paramètres</a>
+        {% else %}
+          <a class="topbar-btn" href="{% url 'calendar' %}">← Mon planning</a>
+        {% endif %}
+        <a class="topbar-btn" href="{% url 'calendar' %}">Planning</a>
+        {% if rows %}
+          <a class="topbar-btn" href="{% url 'notifications_mark_all_read' %}">Tout marquer comme lu</a>
+        {% endif %}
+        {% if show_all %}
+          <a class="topbar-btn" href="{% url 'notifications_list' %}">Non lues uniquement</a>
+        {% else %}
+          <a class="topbar-btn" href="{% url 'notifications_list' %}?all=1">Voir aussi les lues</a>
+        {% endif %}
+      </div>
+    </div>
+
+    <div style="margin-top:18px;">
+      <h1>Notifications</h1>
+      <p class="muted">
+        {% if is_manager %}
+          Alertes envoyées à l'administration : nouvelles indisponibilités déclarées par les médecins, créneaux à replanifier, et changements de planning.
+        {% else %}
+          Vos notifications personnelles : confirmations de vos demandes d'indisponibilité et changements sur votre planning.
+        {% endif %}
+      </p>
+    </div>
+
+    {% if messages %}
+      <div style="display:grid; gap:10px; margin-top:14px;">
+        {% for message in messages %}
+          <div class="card" style="padding:12px 14px;">{{ message }}</div>
+        {% endfor %}
+      </div>
+    {% endif %}
+
+    <div class="card" style="padding:16px; margin-top:18px;">
+      {% if rows %}
+        <div style="display:flex; flex-direction:column; gap:8px;">
+          {% for notif in rows %}
+            <div class="notif-row {% if notif.is_read %}read{% else %}unread{% endif %}">
+              <div class="notif-icon">
+                {% if notif.type_notification == "INDISPO" %}🗓️{% elif notif.type_notification == "PLANNING_CHANGE" %}🔁{% else %}🔔{% endif %}
+              </div>
+              <div class="notif-body">
+                <div class="notif-title">{{ notif.titre }}</div>
+                <div class="notif-message">{{ notif.message }}</div>
+                <div class="notif-meta">
+                  <span class="notif-type-badge">{{ notif.get_type_notification_display }}</span>
+                  <span>{{ notif.created_at|date:"d/m/Y H:i" }}</span>
+                  {% if notif.medecin %}<span>Dr {{ notif.medecin.nom }} {{ notif.medecin.prenom }}</span>{% endif %}
+                  {% if not notif.is_read %}
+                    <a href="{% url 'notification_mark_read' notif.pk %}?next={% url 'notifications_list' %}">Marquer comme lu</a>
+                  {% endif %}
+                  {% if notif.link %}
+                    <a href="{{ notif.link }}">Voir le détail →</a>
+                  {% endif %}
+                </div>
+              </div>
+            </div>
+          {% endfor %}
+        </div>
+      {% else %}
+        <p class="muted">
+          {% if show_all %}Aucune notification.{% else %}Aucune notification non lue — tout est à jour.{% endif %}
+        </p>
+      {% endif %}
+    </div>
+  </main>
+
+  <script src="{% static 'js/theme.js' %}"></script>
+</body>
+</html>

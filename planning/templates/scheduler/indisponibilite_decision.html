@@ -1,0 +1,30 @@
+{% load static %}
+<!DOCTYPE html>
+<html lang="fr" data-theme="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1"/>
+  <title>{{ page_title }} — Hopital.fr</title>
+  <link rel="stylesheet" href="{% static 'css/calendar.css' %}">
+</head>
+<body>
+  <main class="main">
+    <div class="card" style="padding:20px; margin-top:20px; max-width:820px;">
+      <h1>{{ page_title }}</h1>
+
+      <p>
+        Dr <strong>{{ item.medecin.nom }} {{ item.medecin.prenom }}</strong><br>
+        Période : <strong>{{ item.date_debut }}</strong> → <strong>{{ item.date_fin }}</strong><br>
+        Motif : <strong>{{ item.raison|default:item.commentaire|default:"—" }}</strong>
+      </p>
+
+      <form method="post">
+        {% csrf_token %}
+        {{ form.as_p }}
+        <button class="btn primary" type="submit">Confirmer</button>
+        <a class="btn" href="{% url 'indisponibilites_list' %}">Annuler</a>
+      </form>
+    </div>
+  </main>
+</body>
+</html>

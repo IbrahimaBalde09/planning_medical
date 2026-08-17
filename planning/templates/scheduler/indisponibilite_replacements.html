@@ -1,0 +1,310 @@
+{% load static %}
+<!DOCTYPE html>
+<html lang="fr" data-theme="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1"/>
+  <title>Remplacement intelligent — Hopital.fr</title>
+  <link rel="stylesheet" href="{% static 'css/calendar.css' %}">
+  <style>
+    .page-head{
+      margin-top:18px;
+      display:flex;
+      justify-content:space-between;
+      gap:18px;
+      align-items:flex-start;
+      flex-wrap:wrap;
+    }
+    .hero-card{
+      margin-top:18px;
+      padding:18px;
+      border-radius:22px;
+      background:linear-gradient(135deg,rgba(14,165,233,.16),rgba(37,99,235,.10));
+      border:1px solid rgba(34,211,238,.24);
+    }
+    .hero-grid{
+      display:grid;
+      grid-template-columns:repeat(4,minmax(0,1fr));
+      gap:12px;
+      margin-top:14px;
+    }
+    .metric{
+      padding:14px;
+      border-radius:18px;
+      background:rgba(255,255,255,.06);
+      border:1px solid rgba(255,255,255,.10);
+    }
+    .metric strong{
+      display:block;
+      font-size:24px;
+      color:#fff;
+    }
+    .metric span{
+      display:block;
+      margin-top:4px;
+      color:rgba(255,255,255,.72);
+      font-size:13px;
+      font-weight:700;
+    }
+    .impact-card{
+      margin-top:18px;
+      padding:18px;
+      border-radius:22px;
+      background:rgba(255,255,255,.045);
+      border:1px solid rgba(255,255,255,.10);
+      box-shadow:0 18px 40px rgba(0,0,0,.18);
+    }
+    .impact-header{
+      display:flex;
+      justify-content:space-between;
+      gap:14px;
+      align-items:flex-start;
+      flex-wrap:wrap;
+      padding-bottom:14px;
+      border-bottom:1px solid rgba(255,255,255,.10);
+      margin-bottom:14px;
+    }
+    .slot-title{
+      font-size:18px;
+      font-weight:950;
+      color:#fff;
+    }
+    .slot-meta{
+      margin-top:6px;
+      color:rgba(255,255,255,.70);
+      font-size:13px;
+      font-weight:700;
+    }
+    .candidate-grid{
+      display:grid;
+      grid-template-columns:repeat(auto-fit,minmax(250px,1fr));
+      gap:12px;
+    }
+    .candidate-card{
+      border-radius:18px;
+      padding:14px;
+      border:1px solid rgba(34,211,238,.20);
+      background:rgba(15,23,42,.55);
+    }
+    .candidate-top{
+      display:flex;
+      justify-content:space-between;
+      gap:12px;
+      align-items:flex-start;
+      margin-bottom:10px;
+    }
+    .candidate-name{
+      font-weight:950;
+      color:#fff;
+    }
+    .candidate-specialty{
+      margin-top:4px;
+      color:rgba(255,255,255,.70);
+      font-size:13px;
+      font-weight:700;
+    }
+    .score-badge{
+      flex:0 0 auto;
+      padding:8px 10px;
+      border-radius:999px;
+      font-weight:950;
+      color:#052e16;
+      background:linear-gradient(135deg,#86efac,#22c55e);
+    }
+    .compat-line{
+      height:8px;
+      border-radius:999px;
+      background:rgba(255,255,255,.10);
+      overflow:hidden;
+      margin:10px 0 8px;
+    }
+    .compat-fill{
+      height:100%;
+      background:linear-gradient(90deg,#22d3ee,#22c55e);
+      border-radius:999px;
+    }
+    .ai-score-line{
+      margin-top:10px;
+      color:#c4b5fd;
+      font-weight:700;
+    }
+    .ai-compat-line{
+      background:rgba(139,92,246,.14);
+    }
+    .ai-compat-fill{
+      background:linear-gradient(90deg,#a78bfa,#7c3aed);
+    }
+    .candidate-details{
+      display:grid;
+      gap:6px;
+      margin-top:10px;
+      color:rgba(255,255,255,.78);
+      font-size:12px;
+      font-weight:700;
+    }
+    .candidate-actions{
+      margin-top:12px;
+    }
+    .candidate-actions button{
+      width:100%;
+    }
+    .empty-box{
+      padding:16px;
+      border-radius:16px;
+      background:rgba(239,68,68,.10);
+      border:1px solid rgba(239,68,68,.28);
+      color:#fecaca;
+      font-weight:800;
+    }
+    @media(max-width:900px){
+      .hero-grid{grid-template-columns:1fr 1fr;}
+    }
+    @media(max-width:560px){
+      .hero-grid{grid-template-columns:1fr;}
+    }
+  </style>
+</head>
+<body>
+  <main class="main">
+    <div class="topbar">
+      <div class="topbar-left">
+        <div class="brand">
+          <div class="brand-badge">H</div>
+          <div class="brand-text">
+            <div class="brand-title">Hopital.fr</div>
+            <div class="brand-sub">Remplacement intelligent</div>
+          </div>
+        </div>
+      </div>
+
+      <div class="topbar-right">
+        <a class="topbar-btn" href="{% url 'indisponibilites_list' %}">← Indisponibilités</a>
+        <a class="topbar-btn" href="{% url 'calendar' %}">Planning</a>
+      </div>
+    </div>
+
+    <div class="page-head">
+      <div>
+        <h1>Remplacement intelligent</h1>
+        <p class="muted">
+          Indisponibilité de <strong>Dr {{ item.medecin.nom }} {{ item.medecin.prenom }}</strong>
+          du {{ item.date_debut|date:"d/m/Y" }} au {{ item.date_fin|date:"d/m/Y" }}.
+        </p>
+      </div>
+    </div>
+
+    {% if messages %}
+      <div style="display:grid; gap:10px; margin-top:14px;">
+        {% for message in messages %}
+          <div class="card" style="padding:12px 14px;">{{ message }}</div>
+        {% endfor %}
+      </div>
+    {% endif %}
+
+    <section class="hero-card">
+      <div class="slot-title">Analyse des créneaux impactés</div>
+      <p class="muted" style="margin-top:6px;">
+        Les recommandations ci-dessous respectent les contraintes dures : disponibilité, absence de chevauchement,
+        repos minimum de 11h, limite hebdomadaire et compatibilité métier du poste.
+      </p>
+
+      <div class="hero-grid">
+        <div class="metric">
+          <strong>{{ impacted_count }}</strong>
+          <span>Créneaux impactés</span>
+        </div>
+        <div class="metric">
+          <strong>{{ total_candidates }}</strong>
+          <span>Candidats valides</span>
+        </div>
+        <div class="metric">
+          <strong>11h</strong>
+          <span>Repos minimum vérifié</span>
+        </div>
+        <div class="metric">
+          <strong>48h</strong>
+          <span>Limite semaine vérifiée</span>
+        </div>
+      </div>
+    </section>
+
+    {% if impacted_rows %}
+      {% for row in impacted_rows %}
+        <section class="impact-card">
+          <div class="impact-header">
+            <div>
+              <div class="slot-title">
+                {{ row.affectation.id_jour.date|date:"d/m/Y" }} — {{ row.affectation.id_poste.nom|default:"Poste" }}
+              </div>
+              <div class="slot-meta">
+                Créneau :
+                {{ row.affectation.heure_debut_effective|time:"H:i"|default:"—" }} →
+                {{ row.affectation.heure_fin_effective|time:"H:i"|default:"—" }} ·
+                Médecin absent : Dr {{ row.affectation.id_medecin.nom }} {{ row.affectation.id_medecin.prenom }}
+              </div>
+            </div>
+            <div class="score-badge">{{ row.candidates_count }} candidat(s)</div>
+          </div>
+
+          {% if row.candidates %}
+            <div class="candidate-grid">
+              {% for candidate in row.candidates %}
+                <div class="candidate-card">
+                  <div class="candidate-top">
+                    <div>
+                      <div class="candidate-name">Dr {{ candidate.medecin.nom }} {{ candidate.medecin.prenom }}</div>
+                      <div class="candidate-specialty">{{ candidate.medecin.specialite|default:"Spécialité non renseignée" }}</div>
+                    </div>
+                    <div class="score-badge">{{ candidate.score_percent }}%</div>
+                  </div>
+
+                  <div class="candidate-specialty">
+                    Compatibilité métier : {{ candidate.compatibility_percent }}%
+                  </div>
+                  <div class="compat-line">
+                    <div class="compat-fill" style="width:{{ candidate.compatibility_percent }}%;"></div>
+                  </div>
+
+                  {% if candidate.ai_score_percent %}
+                  <div class="candidate-specialty ai-score-line">
+                    🤖 Score IA de fiabilité (compatibilité + stabilité apprise) : {{ candidate.ai_score_percent }}%
+                  </div>
+                  <div class="compat-line ai-compat-line">
+                    <div class="compat-fill ai-compat-fill" style="width:{{ candidate.ai_score_percent }}%;"></div>
+                  </div>
+                  {% endif %}
+
+                  <div class="candidate-details">
+                    <span>Charge semaine : {{ candidate.workload_hours_week }}h / 48h</span>
+                    <span>Affectations mois : {{ candidate.total_month_affectations }}</span>
+                    <span>Nuits mois : {{ candidate.night_count_month }} · Week-ends mois : {{ candidate.weekend_count_month }}</span>
+                    {% for reason in candidate.reasons %}
+                      <span>✓ {{ reason }}</span>
+                    {% endfor %}
+                  </div>
+
+                  <form class="candidate-actions" method="post" action="{% url 'affectation_replace_medecin' row.affectation.id_affectation %}?next={% url 'indisponibilite_replacements' item.pk %}">
+                    {% csrf_token %}
+                    <input type="hidden" name="replacement_medecin_id" value="{{ candidate.medecin.id_medecin }}">
+                    <button class="btn primary" type="submit">Affecter ce remplaçant</button>
+                  </form>
+                </div>
+              {% endfor %}
+            </div>
+          {% else %}
+            <div class="empty-box">
+              Aucun médecin valide trouvé pour ce créneau avec les contraintes actuelles.
+            </div>
+          {% endif %}
+        </section>
+      {% endfor %}
+    {% else %}
+      <div class="card" style="padding:18px; margin-top:18px;">
+        <p class="muted">Aucun créneau du planning n’est impacté par cette indisponibilité.</p>
+      </div>
+    {% endif %}
+  </main>
+
+  <script src="{% static 'js/theme.js' %}"></script>
+</body>
+</html>

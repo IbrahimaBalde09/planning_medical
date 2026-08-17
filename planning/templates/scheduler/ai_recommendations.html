@@ -1,0 +1,172 @@
+{% load static %}
+<!DOCTYPE html>
+<html lang="fr" data-theme="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1"/>
+  <title>Recommandations IA — Hopital.fr</title>
+  <link rel="stylesheet" href="{% static 'css/calendar.css' %}">
+  <style>
+    .ai-wrap { max-width: 1200px; margin: 24px auto; padding: 0 16px; }
+    .ai-card { background: rgba(255,255,255,.04); border: 1px solid rgba(255,255,255,.08); border-radius: 18px; padding: 18px; margin-bottom: 16px; }
+    .ai-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(320px, 1fr)); gap: 16px; margin-top: 18px; }
+    .ai-poste-title { font-size: 18px; font-weight: 800; margin-bottom: 6px; }
+    .ai-muted { opacity: .75; font-size: 14px; }
+    .ai-badge { display: inline-block; padding: 4px 10px; border-radius: 999px; font-size: 12px; font-weight: 700; margin-right: 8px; margin-top: 6px; background: rgba(255,255,255,.08); }
+    .ai-candidate { border-top: 1px solid rgba(255,255,255,.08); padding: 12px 0; }
+    .ai-candidate:first-child { border-top: none; padding-top: 0; }
+    .ai-score { font-size: 22px; font-weight: 900; margin-bottom: 4px; }
+    .ok { color: #71d18a; font-weight: 800; }
+    .warn { color: #f0c15d; font-weight: 800; }
+    .danger-soft { color: #ff9e9e; font-weight: 800; }
+    .filter-row { display: flex; gap: 10px; flex-wrap: wrap; align-items: end; margin-top: 12px; }
+    .filter-row input, .filter-row button { padding: 10px 12px; border-radius: 10px; border: 1px solid rgba(255,255,255,.12); background: rgba(255,255,255,.04); color: inherit; }
+    .filter-row button { cursor: pointer; font-weight: 800; }
+    .action-btn { margin-top: 12px; padding: 10px 14px; border-radius: 12px; border: 1px solid rgba(255,255,255,.12); background: rgba(255,255,255,.08); color: inherit; cursor: pointer; font-weight: 800; width: 100%; }
+    .secondary-btn { width: auto; margin-top: 0; }
+    .messages { margin: 16px 0; }
+    .message-item { padding: 12px 14px; border-radius: 12px; margin-bottom: 10px; background: rgba(255,255,255,.06); }
+    .btn-row { display:flex; gap:8px; margin-top:10px; flex-wrap:wrap; }
+  </style>
+</head>
+<body>
+  <header class="topbar">
+    <div class="topbar-left">
+      <div class="brand">
+        <div class="brand-badge">H</div>
+        <div class="brand-text">
+          <div class="brand-title">Hopital.fr</div>
+          <div class="brand-sub">Recommandations IA</div>
+        </div>
+      </div>
+    </div>
+
+    <div class="topbar-right">
+      <a class="topbar-btn" href="{% url 'calendar' %}?y={{ y }}&m={{ m }}">Planning</a>
+      <a class="topbar-btn" href="{% url 'dashboard' %}?y={{ y }}&m={{ m }}">Dashboard</a>
+      <a class="topbar-btn danger" href="{% url 'deconnexion' %}">Déconnexion</a>
+    </div>
+  </header>
+
+  <main class="ai-wrap">
+    {% if messages %}
+      <div class="messages">
+        {% for message in messages %}
+          <div class="message-item">{{ message }}</div>
+        {% endfor %}
+      </div>
+    {% endif %}
+
+    <section class="ai-card">
+      <div style="font-size: 24px; font-weight: 900;">Suggestions IA par poste</div>
+      <div class="ai-muted">Date analysée : {% if target_date %}{{ target_date|date:"d/m/Y" }}{% else %}—{% endif %}</div>
+
+      <form method="get" class="filter-row">
+        <div><label for="y">Année</label><br><input id="y" name="y" type="number" value="{{ y }}" required></div>
+        <div><label for="m">Mois</label><br><input id="m" name="m" type="number" min="1" max="12" value="{{ m }}" required></div>
+        <div><label for="day">Jour</label><br><input id="day" name="day" type="number" min="1" max="31" value="{{ day }}" required></div>
+        <div><button type="submit">Afficher</button></div>
+      </form>
+
+      {% if error_message %}
+        <div class="ai-badge danger-soft" style="margin-top:14px;">{{ error_message }}</div>
+      {% else %}
+        <div style="margin-top:14px;">
+          <span class="ai-badge ok">IA active</span>
+          <span class="ai-badge">Top 3 suggestions par poste</span>
+        </div>
+      {% endif %}
+    </section>
+
+    <section class="ai-grid">
+      {% for row in rows %}
+        <article class="ai-card">
+          <div class="ai-poste-title">{{ row.poste_nom }}</div>
+          <div class="ai-muted">Horaire : {{ row.heure_debut }} → {{ row.heure_fin }}</div>
+
+          <div style="margin-top:10px;">
+            <span class="ai-badge">Besoin : {{ row.min_personnel }}</span>
+            <span class="ai-badge">Déjà affectés : {{ row.current_count }}</span>
+            <span class="ai-badge {% if row.missing_count > 0 %}warn{% else %}ok{% endif %}">Manque : {{ row.missing_count }}</span>
+          </div>
+
+          {% if row.missing_count > 0 and row.top_candidates %}
+            <form method="post" action="{% url 'apply_ai_recommendation' %}">
+              {% csrf_token %}
+              <input type="hidden" name="poste_id" value="{{ row.poste.id_poste }}">
+              <input type="hidden" name="y" value="{{ y }}">
+              <input type="hidden" name="m" value="{{ m }}">
+              <input type="hidden" name="day" value="{{ day }}">
+              <button type="submit" class="action-btn">Appliquer la meilleure recommandation</button>
+            </form>
+          {% endif %}
+
+          {% if row.proposed_affectations %}
+            <div style="margin-top:14px;">
+              <div class="ai-muted">Propositions en attente :</div>
+
+              {% for aff in row.proposed_affectations %}
+                <div class="ai-candidate">
+                  <div style="font-weight:800;">
+                    Dr {{ aff.id_medecin.nom }} {{ aff.id_medecin.prenom }}
+                  </div>
+                  <div class="ai-muted">
+                    Statut : {{ aff.statut }} —
+                    {{ aff.heure_debut_effective|time:"H:i" }} → {{ aff.heure_fin_effective|time:"H:i" }}
+                  </div>
+
+                  <div class="btn-row">
+                    <form method="post" action="{% url 'validate_ai_recommendation' aff.id_affectation %}">
+                      {% csrf_token %}
+                      <button type="submit" class="action-btn secondary-btn">Valider</button>
+                    </form>
+
+                    <form method="post" action="{% url 'cancel_ai_recommendation' aff.id_affectation %}">
+                      {% csrf_token %}
+                      <button type="submit" class="action-btn secondary-btn">Annuler</button>
+                    </form>
+                  </div>
+                </div>
+              {% endfor %}
+            </div>
+          {% endif %}
+
+          <div style="margin-top:10px;">
+            <div class="ai-muted">Spécialités attendues :</div>
+            {% if row.required_specialites %}
+              {% for spec in row.required_specialites %}
+                <span class="ai-badge">{{ spec }}</span>
+              {% endfor %}
+            {% else %}
+              <span class="ai-badge">Aucune règle spécifique</span>
+            {% endif %}
+          </div>
+
+          <div style="margin-top:14px;">
+            {% if row.top_candidates %}
+              {% for candidate in row.top_candidates %}
+                <div class="ai-candidate">
+                  <div class="ai-score">{{ candidate.score }}%</div>
+                  <div style="font-weight:800;">Dr {{ candidate.medecin.nom }} {{ candidate.medecin.prenom }}</div>
+                  <div class="ai-muted">Spécialité : {{ candidate.specialite }}</div>
+                  <div style="margin-top:6px;">
+                    {% if candidate.match_specialite %}
+                      <span class="ai-badge ok">Spécialité compatible</span>
+                    {% else %}
+                      <span class="ai-badge warn">Compatibilité spécialité non garantie</span>
+                    {% endif %}
+                  </div>
+                </div>
+              {% endfor %}
+            {% else %}
+              <div class="danger-soft">Aucun candidat disponible pour ce poste.</div>
+            {% endif %}
+          </div>
+        </article>
+      {% endfor %}
+    </section>
+  </main>
+
+  <script src="{% static 'js/theme.js' %}"></script>
+</body>
+</html>

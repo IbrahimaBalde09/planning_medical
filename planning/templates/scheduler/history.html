@@ -1,0 +1,82 @@
+{% load static %}
+<!DOCTYPE html>
+<html lang="fr" data-theme="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1"/>
+  <title>Historique — Hopital.fr</title>
+  <link rel="stylesheet" href="{% static 'css/calendar.css' %}">
+</head>
+<body>
+  <main class="main">
+    <div class="topbar">
+      <div class="topbar-left">
+        <div class="brand">
+          <div class="brand-badge">H</div>
+          <div class="brand-text">
+            <div class="brand-title">Hopital.fr</div>
+            <div class="brand-sub">Historique des modifications</div>
+          </div>
+        </div>
+      </div>
+
+      <div class="topbar-right">
+        <a class="topbar-btn" href="{% url 'parametres' %}">← Paramètres</a>
+        <a class="topbar-btn" href="{% url 'calendar' %}">Planning</a>
+      </div>
+    </div>
+
+    <div style="margin-top:18px;">
+      <h1>Historique du planning</h1>
+      {% if is_manager %}
+        <p class="muted">Tous les changements du système sont visibles ici.</p>
+      {% else %}
+        <p class="muted">Vous voyez uniquement les changements liés à votre planning.</p>
+      {% endif %}
+    </div>
+
+    <div class="card" style="padding:16px; margin-top:18px;">
+      {% if rows %}
+        <table class="table-like">
+          <thead>
+            <tr>
+              <th>Date</th>
+              <th>Action</th>
+              <th>Médecin</th>
+              <th>Auteur</th>
+              <th>Description</th>
+            </tr>
+          </thead>
+          <tbody>
+            {% for row in rows %}
+              <tr>
+                <td>{{ row.created_at|date:"d/m/Y H:i" }}</td>
+                <td>{{ row.get_action_display }}</td>
+                <td>
+                  {% if row.medecin %}
+                    Dr {{ row.medecin.nom }} {{ row.medecin.prenom }}
+                  {% else %}
+                    —
+                  {% endif %}
+                </td>
+                <td>
+                  {% if row.actor_user %}
+                    {{ row.actor_user.username }}
+                  {% else %}
+                    système
+                  {% endif %}
+                </td>
+                <td>{{ row.description }}</td>
+              </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      {% else %}
+        <p class="muted">Aucun log disponible.</p>
+      {% endif %}
+    </div>
+  </main>
+
+  <script src="{% static 'js/theme.js' %}"></script>
+</body>
+</html>

@@ -1,0 +1,235 @@
+{% load static %}
+<!DOCTYPE html>
+<html lang="fr" data-theme="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1"/>
+  <title>{{ page_title }} — Hopital.fr</title>
+  <link rel="stylesheet" href="{% static 'css/calendar.css' %}">
+  <style>
+    .form-grid {
+      display:grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 14px;
+    }
+
+    .form-field {
+      display:flex;
+      flex-direction:column;
+      gap:6px;
+    }
+
+    .form-field.full {
+      grid-column: 1 / -1;
+    }
+
+    .form-field label {
+      font-weight: 800;
+      color: rgba(255,255,255,.96);
+    }
+
+    .form-field input,
+    .form-field select,
+    .form-field textarea {
+      width:100%;
+      padding:12px 14px;
+      border-radius:12px;
+      border:1px solid rgba(255,255,255,.14);
+      background: rgba(255,255,255,.04);
+      color: #ffffff;
+      outline: none;
+    }
+
+    .form-field input::placeholder,
+    .form-field textarea::placeholder {
+      color: rgba(255,255,255,.65);
+    }
+
+    .form-field select {
+      appearance: auto;
+      -webkit-appearance: menulist;
+      -moz-appearance: menulist;
+      color: #ffffff;
+      background-color: rgba(255,255,255,.04);
+    }
+
+    .form-field select option {
+      color: #ffffff;
+      background: #10213d;
+    }
+
+    .form-field select option:checked,
+    .form-field select option:hover,
+    .form-field select option:focus {
+      color: #ffffff;
+      background: #1b3764;
+    }
+
+    .form-field input[type="checkbox"] {
+      width: 18px;
+      height: 18px;
+      padding: 0;
+      accent-color: #2f78e6;
+      background: transparent;
+      border: 1px solid rgba(255,255,255,.25);
+    }
+
+    .checkbox-row {
+      display:flex;
+      align-items:center;
+      gap:10px;
+      margin-top: 4px;
+    }
+
+    .checkbox-row label {
+      margin: 0;
+      font-weight: 700;
+      color: rgba(255,255,255,.92);
+    }
+
+    .field-errors {
+      color: #ffb4b4;
+      font-size: 13px;
+      margin-top: 2px;
+    }
+
+    .non-field-errors {
+      margin-bottom: 14px;
+      padding: 12px 14px;
+      border-radius: 12px;
+      border: 1px solid rgba(255,120,120,.35);
+      background: rgba(255,120,120,.10);
+      color: #ffd3d3;
+    }
+
+    .readonly-badge {
+      display:inline-block;
+      margin-top:6px;
+      font-size:12px;
+      color:#b7d6ff;
+    }
+
+    @media (max-width: 760px) {
+      .form-grid {
+        grid-template-columns: 1fr;
+      }
+    }
+  </style>
+</head>
+<body>
+  <main class="main">
+    <div class="topbar">
+      <div class="topbar-left">
+        <div class="brand">
+          <div class="brand-badge">H</div>
+          <div class="brand-text">
+            <div class="brand-title">Hopital.fr</div>
+            <div class="brand-sub">{{ page_title }}</div>
+          </div>
+        </div>
+      </div>
+
+      <div class="topbar-right">
+        <a class="topbar-btn" href="{% url 'indisponibilites_list' %}">← Retour</a>
+      </div>
+    </div>
+
+    <div class="card" style="padding:20px; margin-top:20px; max-width:980px;">
+      <h1 style="margin-top:0;">{{ page_title }}</h1>
+
+      <p class="muted" style="margin-bottom:18px;">
+        {% if is_manager %}
+          En tant qu’administrateur, vous pouvez créer ou modifier une indisponibilité pour n’importe quel médecin.
+        {% else %}
+          Déclarez votre indisponibilité avec un motif. L’administration sera automatiquement notifiée.
+        {% endif %}
+      </p>
+
+      {% if form.non_field_errors %}
+        <div class="non-field-errors">
+          {{ form.non_field_errors }}
+        </div>
+      {% endif %}
+
+      <form method="post">
+        {% csrf_token %}
+
+        <div class="form-grid">
+          <div class="form-field">
+            <label for="{{ form.medecin.id_for_label }}">Médecin</label>
+            {{ form.medecin }}
+            {% if form.medecin.field.disabled %}
+              <span class="readonly-badge">Ce champ est verrouillé pour un compte médecin.</span>
+            {% endif %}
+            {% if form.medecin.errors %}
+              <div class="field-errors">{{ form.medecin.errors }}</div>
+            {% endif %}
+          </div>
+
+          <div class="form-field">
+            <label for="{{ form.type_indisponibilite.id_for_label }}">Type</label>
+            {{ form.type_indisponibilite }}
+            {% if form.type_indisponibilite.errors %}
+              <div class="field-errors">{{ form.type_indisponibilite.errors }}</div>
+            {% endif %}
+          </div>
+
+          <div class="form-field">
+            <label for="{{ form.date_debut.id_for_label }}">Date de début</label>
+            {{ form.date_debut }}
+            {% if form.date_debut.errors %}
+              <div class="field-errors">{{ form.date_debut.errors }}</div>
+            {% endif %}
+          </div>
+
+          <div class="form-field">
+            <label for="{{ form.date_fin.id_for_label }}">Date de fin</label>
+            {{ form.date_fin }}
+            {% if form.date_fin.errors %}
+              <div class="field-errors">{{ form.date_fin.errors }}</div>
+            {% endif %}
+          </div>
+
+          <div class="form-field full">
+            <label for="{{ form.raison.id_for_label }}">Motif court</label>
+            {{ form.raison }}
+            {% if form.raison.errors %}
+              <div class="field-errors">{{ form.raison.errors }}</div>
+            {% endif %}
+          </div>
+
+          <div class="form-field full">
+            <label for="{{ form.commentaire.id_for_label }}">Motif détaillé / commentaire</label>
+            {{ form.commentaire }}
+            {% if form.commentaire.errors %}
+              <div class="field-errors">{{ form.commentaire.errors }}</div>
+            {% endif %}
+          </div>
+
+          {% if is_manager %}
+          <div class="form-field full">
+            <label>Active</label>
+            <div class="checkbox-row">
+              {{ form.is_active }}
+              <label for="{{ form.is_active.id_for_label }}">Indisponibilité active</label>
+            </div>
+            {% if form.is_active.errors %}
+              <div class="field-errors">{{ form.is_active.errors }}</div>
+            {% endif %}
+          </div>
+          {% else %}
+            {{ form.is_active.as_hidden }}
+          {% endif %}
+        </div>
+
+        <div style="display:flex; gap:10px; margin-top:18px; flex-wrap:wrap;">
+          <button class="btn primary" type="submit">{{ submit_label }}</button>
+          <a class="btn" href="{% url 'indisponibilites_list' %}">Annuler</a>
+        </div>
+      </form>
+    </div>
+  </main>
+
+  <script src="{% static 'js/theme.js' %}"></script>
+</body>
+</html>

@@ -1,0 +1,142 @@
+{% load static %}
+<!DOCTYPE html>
+<html lang="fr" data-theme="dark">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Créneaux — Admin métier</title>
+  <link rel="stylesheet" href="{% static 'css/calendar.css' %}">
+  <style>
+    .filters {
+      display:grid;
+      grid-template-columns: repeat(5, minmax(0,1fr));
+      gap:12px;
+    }
+
+    .filters input,
+    .filters select {
+      padding:12px 14px;
+      border-radius:12px;
+      border:1px solid rgba(255,255,255,.12);
+      background:rgba(255,255,255,.05);
+      color:#ffffff;
+      width:100%;
+      outline:none;
+    }
+
+    .filters input::placeholder {
+      color: rgba(255,255,255,.65);
+    }
+
+    .filters select {
+      appearance: auto;
+      -webkit-appearance: menulist;
+      -moz-appearance: menulist;
+      color: #ffffff;
+      background-color: rgba(255,255,255,.05);
+    }
+
+    .filters select option {
+      color: #ffffff;
+      background: #10213d;
+    }
+
+    .filters select option:hover,
+    .filters select option:checked,
+    .filters select option:focus {
+      color: #ffffff;
+      background: #1b3764;
+    }
+
+    @media (max-width:1100px){
+      .filters{
+        grid-template-columns:1fr 1fr;
+      }
+    }
+
+    @media (max-width:760px){
+      .filters{
+        grid-template-columns:1fr;
+      }
+    }
+  </style>
+</head>
+<body>
+  <main class="main">
+    <div class="topbar">
+      <div class="topbar-left">
+        <div class="brand">
+          <div class="brand-badge">H</div>
+          <div>
+            <div class="brand-title">Gestion des créneaux</div>
+            <div class="brand-sub">Admin métier</div>
+          </div>
+        </div>
+      </div>
+
+      <div class="topbar-right">
+        <a class="topbar-btn" href="{% url 'admin_metier_home' %}">← Admin métier</a>
+      </div>
+    </div>
+
+    <form method="get" class="card" style="padding:16px; margin-top:18px;">
+      <div class="filters">
+        <div>{{ form.medecin }}</div>
+        <div>{{ form.poste }}</div>
+        <div>{{ form.date_debut }}</div>
+        <div>{{ form.date_fin }}</div>
+        <div>{{ form.statut }}</div>
+      </div>
+
+      <div style="display:flex; gap:10px; margin-top:14px;">
+        <button class="btn primary" type="submit">Filtrer</button>
+        <a class="btn" href="{% url 'admin_affectations_list' %}">Réinitialiser</a>
+      </div>
+    </form>
+
+    {% if messages %}
+      <div style="display:grid; gap:10px; margin-top:14px;">
+        {% for message in messages %}
+          <div class="card" style="padding:12px 14px;">{{ message }}</div>
+        {% endfor %}
+      </div>
+    {% endif %}
+
+    <div class="card" style="padding:16px; margin-top:18px;">
+      <table class="table-like">
+        <thead>
+          <tr>
+            <th>Date</th>
+            <th>Médecin</th>
+            <th>Poste</th>
+            <th>Début</th>
+            <th>Fin</th>
+            <th>Statut</th>
+            <th>Action</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for item in items %}
+            <tr>
+              <td>{{ item.id_jour.date|date:"d/m/Y" }}</td>
+              <td>Dr {{ item.id_medecin.nom }} {{ item.id_medecin.prenom }}</td>
+              <td>{{ item.id_poste.nom }}</td>
+              <td>{{ item.heure_debut_effective|time:"H:i"|default:"—" }}</td>
+              <td>{{ item.heure_fin_effective|time:"H:i"|default:"—" }}</td>
+              <td>{{ item.statut|default:"AUTO" }}</td>
+              <td><a class="btn" href="{% url 'admin_affectation_update' item.pk %}">Modifier</a></td>
+            </tr>
+          {% empty %}
+            <tr>
+              <td colspan="7" class="muted">Aucun créneau trouvé.</td>
+            </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+      <p class="muted" style="margin-top:12px;">Affichage limité à 300 lignes.</p>
+    </div>
+  </main>
+
+  <script src="{% static 'js/theme.js' %}"></script>
+</body>
+</html>

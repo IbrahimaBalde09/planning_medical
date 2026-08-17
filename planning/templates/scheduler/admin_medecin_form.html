@@ -1,0 +1,62 @@
+{% load static %}
+<!DOCTYPE html>
+<html lang="fr" data-theme="dark">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>{{ page_title }} — Admin métier</title>
+  <link rel="stylesheet" href="{% static 'css/calendar.css' %}">
+  <style>
+    .form-grid { display:grid; grid-template-columns:1fr 1fr; gap:14px; }
+    .form-field { display:flex; flex-direction:column; gap:6px; }
+    .form-field input, .form-field select, .form-field textarea {
+      padding:12px 14px; border-radius:12px; border:1px solid rgba(255,255,255,.12); background:rgba(255,255,255,.05); color:inherit;
+    }
+    @media (max-width:760px){ .form-grid{ grid-template-columns:1fr; } }
+  </style>
+</head>
+<body>
+  <main class="main">
+    <div class="topbar">
+      <div class="topbar-left"><div class="brand"><div class="brand-badge">H</div><div><div class="brand-title">{{ page_title }}</div><div class="brand-sub">Admin métier</div></div></div></div>
+      <div class="topbar-right"><a class="topbar-btn" href="{% url 'admin_medecins_list' %}">← Retour</a></div>
+    </div>
+
+    <div class="card" style="padding:18px; margin-top:18px; max-width:900px;">
+      <form method="post">
+        {% csrf_token %}
+        <div class="form-grid">
+          <div class="form-field">
+            <label>Nom</label>
+            {{ form.nom }}
+            {{ form.nom.errors }}
+          </div>
+          <div class="form-field">
+            <label>Prénom</label>
+            {{ form.prenom }}
+            {{ form.prenom.errors }}
+          </div>
+          <div class="form-field">
+            <label>Spécialité</label>
+            {{ form.specialite }}
+            {{ form.specialite.errors }}
+          </div>
+          <div class="form-field">
+            <label>Ancienneté</label>
+            {{ form.anciennete }}
+            {{ form.anciennete.errors }}
+          </div>
+        </div>
+        {% if form.non_field_errors %}
+          <div style="margin-top:12px;">{{ form.non_field_errors }}</div>
+        {% endif %}
+        <div style="display:flex; gap:10px; margin-top:18px;">
+          <button class="btn primary" type="submit">{{ submit_label }}</button>
+          <a class="btn" href="{% url 'admin_medecins_list' %}">Annuler</a>
+        </div>
+      </form>
+    </div>
+  </main>
+  <script src="{% static 'js/theme.js' %}"></script>
+</body>
+</html>

@@ -1,0 +1,464 @@
+{% load static %}
+<!DOCTYPE html>
+<html lang="fr" data-theme="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1"/>
+  <title>Rapports — MedicalUI</title>
+  <link rel="stylesheet" href="{% static 'css/calendar.css' %}">
+  <style>
+    .reports-shell {
+      max-width: 1500px;
+      margin: 0 auto;
+    }
+
+    .hero {
+      margin-top: 18px;
+      display: grid;
+      grid-template-columns: 1.15fr .85fr;
+      gap: 16px;
+    }
+
+    .hero-card,
+    .side-card,
+    .reports-card,
+    .metric-card {
+      border-radius: 24px;
+      border: 1px solid rgba(255,255,255,.10);
+      background: rgba(255,255,255,.05);
+      box-shadow: 0 16px 42px rgba(0,0,0,.22);
+    }
+
+    .hero-card {
+      padding: 22px;
+      background:
+        radial-gradient(circle at top right, rgba(91,140,255,.18), transparent 30%),
+        linear-gradient(180deg, rgba(255,255,255,.06), rgba(255,255,255,.03));
+    }
+
+    .hero-badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      padding: 8px 12px;
+      border-radius: 999px;
+      border: 1px solid rgba(91,140,255,.24);
+      background: rgba(91,140,255,.10);
+      font-size: 12px;
+      font-weight: 800;
+      margin-bottom: 14px;
+    }
+
+    .hero-title {
+      margin: 0;
+      font-size: clamp(28px, 3vw, 40px);
+      line-height: 1.05;
+      font-weight: 900;
+    }
+
+    .hero-subtitle {
+      margin: 10px 0 0;
+      color: var(--muted);
+      line-height: 1.55;
+      font-size: 15px;
+      max-width: 760px;
+    }
+
+    .hero-meta {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+      margin-top: 18px;
+    }
+
+    .meta-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      padding: 10px 14px;
+      border-radius: 999px;
+      border: 1px solid rgba(255,255,255,.10);
+      background: rgba(255,255,255,.04);
+      font-size: 13px;
+      font-weight: 700;
+    }
+
+    .side-stack {
+      display: grid;
+      gap: 16px;
+    }
+
+    .side-card {
+      padding: 18px;
+    }
+
+    .side-card h3 {
+      margin: 0 0 8px;
+      font-size: 16px;
+    }
+
+    .side-card p {
+      margin: 0;
+      color: var(--muted);
+      font-size: 13px;
+      line-height: 1.5;
+    }
+
+    .action-list {
+      margin-top: 12px;
+      display: grid;
+      gap: 10px;
+    }
+
+    .action-link {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      text-decoration: none;
+      color: inherit;
+      padding: 12px 14px;
+      border-radius: 16px;
+      border: 1px solid rgba(255,255,255,.10);
+      background: rgba(255,255,255,.03);
+      transition: .18s ease;
+    }
+
+    .action-link:hover {
+      transform: translateY(-1px);
+      border-color: rgba(91,140,255,.30);
+      background: rgba(91,140,255,.08);
+    }
+
+    .metrics-grid {
+      margin-top: 18px;
+      display: grid;
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+      gap: 14px;
+    }
+
+    .metric-card {
+      padding: 18px;
+    }
+
+    .metric-label {
+      font-size: 13px;
+      color: var(--muted);
+      font-weight: 700;
+      margin-bottom: 8px;
+    }
+
+    .metric-value {
+      font-size: 32px;
+      font-weight: 900;
+      line-height: 1;
+    }
+
+    .reports-card {
+      margin-top: 18px;
+      overflow: hidden;
+    }
+
+    .reports-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      padding: 18px 20px;
+      border-bottom: 1px solid rgba(255,255,255,.08);
+    }
+
+    .reports-title {
+      margin: 0;
+      font-size: 18px;
+      font-weight: 900;
+    }
+
+    .reports-subtitle {
+      margin-top: 4px;
+      color: var(--muted);
+      font-size: 13px;
+    }
+
+    .table-shell {
+      overflow: auto;
+      padding: 0;
+    }
+
+    .reports-table {
+      width: 100%;
+      min-width: 1050px;
+      border-collapse: collapse;
+    }
+
+    .reports-table thead th {
+      position: sticky;
+      top: 0;
+      z-index: 2;
+      text-align: left;
+      font-size: 12px;
+      color: var(--muted);
+      padding: 14px 14px;
+      border-bottom: 1px solid rgba(255,255,255,.10);
+      background: rgba(20,24,34,.96);
+      font-weight: 900;
+      letter-spacing: .2px;
+    }
+
+    .reports-table tbody td {
+      padding: 14px;
+      border-bottom: 1px solid rgba(255,255,255,.06);
+      font-size: 14px;
+      vertical-align: top;
+    }
+
+    .reports-table tbody tr:nth-child(odd) {
+      background: rgba(255,255,255,.02);
+    }
+
+    .reports-table tbody tr:hover {
+      background: rgba(91,140,255,.06);
+    }
+
+    .pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 6px 10px;
+      border-radius: 999px;
+      border: 1px solid rgba(255,255,255,.10);
+      background: rgba(255,255,255,.04);
+      font-size: 12px;
+      font-weight: 800;
+      white-space: nowrap;
+    }
+
+    .pill.good {
+      background: rgba(51,194,127,.12);
+      border-color: rgba(51,194,127,.18);
+    }
+
+    .pill.warn {
+      background: rgba(255,182,72,.12);
+      border-color: rgba(255,182,72,.18);
+    }
+
+    .pill.neutral {
+      background: rgba(91,140,255,.12);
+      border-color: rgba(91,140,255,.18);
+    }
+
+    .stack {
+      display: grid;
+      gap: 4px;
+    }
+
+    .muted-small {
+      color: var(--muted);
+      font-size: 12px;
+    }
+
+    .empty-state {
+      padding: 24px;
+      text-align: center;
+      color: var(--muted);
+    }
+
+    .locked-card {
+      margin-top: 18px;
+      padding: 20px;
+      border-radius: 22px;
+      border: 1px solid rgba(255,107,107,.20);
+      background: rgba(255,107,107,.08);
+    }
+
+    .locked-card h3 {
+      margin: 0 0 8px;
+      font-size: 18px;
+    }
+
+    .locked-card p {
+      margin: 0;
+      color: var(--muted);
+      line-height: 1.55;
+    }
+
+    @media (max-width: 1200px) {
+      .hero,
+      .metrics-grid {
+        grid-template-columns: 1fr;
+      }
+    }
+  </style>
+</head>
+<body>
+  <main class="main">
+    <div class="reports-shell">
+      <div class="topbar">
+        <div class="topbar-left">
+          <div class="brand">
+            <div class="brand-badge">H</div>
+            <div class="brand-text">
+              <div class="brand-title">Hopital.fr</div>
+              <div class="brand-sub">Rapports de génération</div>
+            </div>
+          </div>
+        </div>
+
+        <div class="topbar-right">
+          <button class="topbar-btn" id="themeToggle" type="button">🌙 Mode sombre</button>
+          <a class="topbar-btn" href="{% url 'calendar' %}">← Retour planning</a>
+          <a class="topbar-btn" href="{% url 'dashboard' %}">Dashboard</a>
+          {% if is_manager %}
+            <a class="topbar-btn" href="{% url 'history' %}">Historique</a>
+          {% endif %}
+        </div>
+      </div>
+
+      {% if not is_manager %}
+        <div class="locked-card">
+          <h3>Accès restreint</h3>
+          <p>
+            Les rapports consolidés de génération sont réservés au périmètre administration.
+            Vous pouvez néanmoins revenir à votre planning personnel ou au dashboard.
+          </p>
+        </div>
+      {% else %}
+        <section class="hero">
+          <div class="hero-card">
+            <div class="hero-badge">📚 Rapports consolidés</div>
+
+            <h1 class="hero-title">Rapports de génération</h1>
+
+            <p class="hero-subtitle">
+              Analyse des dernières exécutions de génération de planning, avec suivi des scores,
+              violations et alertes fonctionnelles.
+            </p>
+
+            <div class="hero-meta">
+              <div class="meta-pill">👑 Vue administration</div>
+              <div class="meta-pill">🧾 {{ logs|length }} rapport{{ logs|length|pluralize:"s" }}</div>
+              <div class="meta-pill">⚙️ Logs récents</div>
+            </div>
+          </div>
+
+          <div class="side-stack">
+            <div class="side-card">
+              <h3>Utilisation</h3>
+              <p>
+                Cette page aide à contrôler la qualité des générations mensuelles et à repérer rapidement
+                les mois nécessitant une revue manuelle.
+              </p>
+            </div>
+
+            <div class="side-card">
+              <h3>Actions rapides</h3>
+              <div class="action-list">
+                <a class="action-link" href="{% url 'dashboard' %}">
+                  <span>📊 Ouvrir le dashboard</span>
+                  <span>→</span>
+                </a>
+                <a class="action-link" href="{% url 'calendar' %}">
+                  <span>🗓️ Revenir au planning</span>
+                  <span>→</span>
+                </a>
+                <a class="action-link" href="{% url 'history' %}">
+                  <span>🕘 Voir l’historique</span>
+                  <span>→</span>
+                </a>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <section class="metrics-grid">
+          <div class="metric-card">
+            <div class="metric-label">Rapports affichés</div>
+            <div class="metric-value">{{ logs|length }}</div>
+          </div>
+
+          <div class="metric-card">
+            <div class="metric-label">Dernier rapport</div>
+            <div class="metric-value" style="font-size:20px;">
+              {% if logs %}
+                {{ logs.0.created_at|date:"d/m" }}
+              {% else %}
+                —
+              {% endif %}
+            </div>
+          </div>
+
+          <div class="metric-card">
+            <div class="metric-label">Période</div>
+            <div class="metric-value" style="font-size:20px;">50 derniers</div>
+          </div>
+
+          <div class="metric-card">
+            <div class="metric-label">Vue</div>
+            <div class="metric-value" style="font-size:20px;">Admin</div>
+          </div>
+        </section>
+
+        <section class="reports-card">
+          <div class="reports-head">
+            <div>
+              <h2 class="reports-title">Tableau des rapports</h2>
+              <div class="reports-subtitle">Vue détaillée des dernières générations de planning.</div>
+            </div>
+          </div>
+
+          <div class="table-shell">
+            <table class="reports-table">
+              <thead>
+                <tr>
+                  <th>Date</th>
+                  <th>Mois</th>
+                  <th>Méthode</th>
+                  <th>Action</th>
+                  <th>Cible</th>
+                  <th>Description</th>
+                </tr>
+              </thead>
+              <tbody>
+                {% for l in logs %}
+                  <tr>
+                    <td>
+                      <div class="stack">
+                        <strong>
+                          {% if l.created_at %}{{ l.created_at|date:"d/m/Y" }}{% else %}—{% endif %}
+                        </strong>
+                        <span class="muted-small">
+                          {% if l.created_at %}{{ l.created_at|date:"H:i" }}{% else %}—{% endif %}
+                        </span>
+                      </div>
+                    </td>
+                    <td>
+                      {% if l.after_data.month and l.after_data.year %}
+                        {{ l.after_data.month|stringformat:"02d" }}/{{ l.after_data.year }}
+                      {% else %}
+                        —
+                      {% endif %}
+                    </td>
+                    <td><span class="pill neutral">{{ l.target_type|default:"Système" }}</span></td>
+                    <td><span class="pill good">{{ l.action }}</span></td>
+                    <td>{{ l.target_id|default:"—" }}</td>
+                    <td>{{ l.description|default:"—" }}</td>
+                  </tr>
+                {% empty %}
+                  <tr>
+                    <td colspan="6">
+                      <div class="empty-state">Aucun rapport disponible.</div>
+                    </td>
+                  </tr>
+                {% endfor %}
+              </tbody>
+            </table>
+          </div>
+        </section>
+      {% endif %}
+    </div>
+  </main>
+
+  <script src="{% static 'js/theme.js' %}"></script>
+</body>
+</html>

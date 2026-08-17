@@ -1,0 +1,86 @@
+{% load static %}
+<!DOCTYPE html>
+<html lang="fr" data-theme="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1"/>
+  <title>Refuser une indisponibilité — Hopital.fr</title>
+  <link rel="stylesheet" href="{% static 'css/calendar.css' %}">
+  <style>
+    .form-field {
+      display:flex;
+      flex-direction:column;
+      gap:8px;
+      margin-top:16px;
+    }
+
+    .form-field label {
+      font-weight:800;
+      color: rgba(255,255,255,.96);
+    }
+
+    .form-field textarea {
+      width:100%;
+      padding:12px 14px;
+      border-radius:12px;
+      border:1px solid rgba(255,255,255,.14);
+      background: rgba(255,255,255,.04);
+      color:#fff;
+      outline:none;
+    }
+
+    .field-errors {
+      color:#ffb4b4;
+      font-size:13px;
+    }
+  </style>
+</head>
+<body>
+  <main class="main">
+    <div class="topbar">
+      <div class="topbar-left">
+        <div class="brand">
+          <div class="brand-badge">H</div>
+          <div class="brand-text">
+            <div class="brand-title">Hopital.fr</div>
+            <div class="brand-sub">Refus d’une indisponibilité</div>
+          </div>
+        </div>
+      </div>
+
+      <div class="topbar-right">
+        <a class="topbar-btn" href="{% url 'indisponibilites_list' %}">← Retour</a>
+      </div>
+    </div>
+
+    <div class="card" style="padding:20px; margin-top:20px; max-width:880px;">
+      <h1 style="margin-top:0;">Refuser l’indisponibilité</h1>
+
+      <p>
+        <strong>Médecin :</strong> Dr {{ item.medecin.nom }} {{ item.medecin.prenom }}<br>
+        <strong>Période :</strong> {{ item.date_debut|date:"d/m/Y" }} → {{ item.date_fin|date:"d/m/Y" }}<br>
+        <strong>Motif :</strong> {{ item.raison|default:"—" }}
+      </p>
+
+      <form method="post">
+        {% csrf_token %}
+
+        <div class="form-field">
+          <label for="{{ form.motif_refus.id_for_label }}">Motif du refus</label>
+          {{ form.motif_refus }}
+          {% if form.motif_refus.errors %}
+            <div class="field-errors">{{ form.motif_refus.errors }}</div>
+          {% endif %}
+        </div>
+
+        <div style="display:flex; gap:10px; margin-top:18px; flex-wrap:wrap;">
+          <button class="btn danger" type="submit">Confirmer le refus</button>
+          <a class="btn" href="{% url 'indisponibilites_list' %}">Annuler</a>
+        </div>
+      </form>
+    </div>
+  </main>
+
+  <script src="{% static 'js/theme.js' %}"></script>
+</body>
+</html>

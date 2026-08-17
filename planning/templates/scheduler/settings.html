@@ -1,0 +1,134 @@
+{% load static %}
+<!doctype html>
+<html lang="fr" data-theme="dark">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Paramètres – MedicalUI</title>
+
+  <link rel="stylesheet" href="{% static 'css/calendar.css' %}">
+  <script defer src="{% static 'js/theme.js' %}"></script>
+
+  <style>
+    .page { min-height: 100vh; display: grid; grid-template-columns: 320px 1fr; }
+    .side { padding: 18px; border-right: 1px solid rgba(255,255,255,.08); background: rgba(255,255,255,.03); }
+    .main { padding: 24px; }
+    .card { max-width: 920px; border: 1px solid rgba(255,255,255,.10); background: rgba(255,255,255,.05); border-radius: 18px; padding: 18px; box-shadow: 0 18px 50px rgba(0,0,0,.25); }
+    .row { display:flex; align-items:center; justify-content:space-between; gap:12px; padding: 12px 0; border-top: 1px solid rgba(255,255,255,.08); }
+    .row:first-child { border-top: 0; }
+    .btn { display:inline-flex; align-items:center; justify-content:center; padding: 10px 12px; border-radius: 12px; border: 1px solid rgba(255,255,255,.12); background: rgba(255,255,255,.04); color: inherit; cursor: pointer; text-decoration: none; }
+    .btn-primary{ border: 0; background: rgba(80,120,255,.9); color: white; font-weight: 700; }
+    .muted{ opacity:.75; }
+    .badge{ display:inline-flex; align-items:center; justify-content:center; min-width: 28px; height: 28px; padding: 0 10px; border-radius: 999px; background: rgba(80,120,255,.18); border: 1px solid rgba(80,120,255,.25); font-weight: 700; }
+    .badge-alert{ background: rgba(255,140,80,.18); border: 1px solid rgba(255,140,80,.28); }
+  </style>
+</head>
+
+<body>
+  <div class="page">
+    <aside class="side">
+      <div style="display:flex; gap:10px; align-items:center; margin-bottom:14px;">
+        <div style="width:42px;height:42px;border-radius:14px;background:rgba(80,120,255,.18);display:grid;place-items:center;border:1px solid rgba(80,120,255,.25);">🩺</div>
+        <div>
+          <div style="font-weight:800;">MedicalUI</div>
+          <div class="muted">Paramètres</div>
+        </div>
+      </div>
+
+      <div style="display:grid; gap:10px;">
+        <a class="btn" href="{% url 'calendar' %}">← Retour planning</a>
+        <button class="btn" id="themeToggle" type="button">Changer thème (clair/sombre)</button>
+
+        {% if is_manager %}
+          <a class="btn" href="{% url 'admin_metier_home' %}">Admin métier</a>
+          <a class="btn" href="{% url 'indisponibilites_list' %}">Gérer les indisponibilités</a>
+        {% endif %}
+
+        <a class="btn" href="{% url 'history' %}">Historique / logs</a>
+        <a class="btn" href="{% url 'notifications_list' %}">Notifications</a>
+
+        {% if user.is_authenticated %}
+          <a class="btn btn-primary" href="{% url 'deconnexion' %}">Déconnexion</a>
+        {% else %}
+          <a class="btn btn-primary" href="{% url 'connexion' %}">Connexion</a>
+        {% endif %}
+      </div>
+    </aside>
+
+    <main class="main">
+      <h1 style="margin:0 0 14px 0;">Paramètres</h1>
+
+      <div class="card">
+        <div class="row">
+          <div>
+            <div style="font-weight:700;">Compte</div>
+            <div class="muted">Utilisateur : {{ user.username }}</div>
+          </div>
+          {% if user.is_authenticated %}
+            <a class="btn" href="{% url 'deconnexion' %}">Déconnexion</a>
+          {% endif %}
+        </div>
+
+        <div class="row">
+          <div>
+            <div style="font-weight:700;">Thème</div>
+            <div class="muted">Le thème est mémorisé automatiquement</div>
+          </div>
+          <button class="btn" id="themeToggle2" type="button">Basculer</button>
+        </div>
+
+        {% if is_manager %}
+          <div class="row">
+            <div>
+              <div style="font-weight:700;">Interface admin métier</div>
+              <div class="muted">Gérer les médecins et les créneaux sans passer par l’admin Django.</div>
+            </div>
+            <a class="btn btn-primary" href="{% url 'admin_metier_home' %}">Ouvrir</a>
+          </div>
+
+          <div class="row">
+            <div>
+              <div style="font-weight:700;">Indisponibilités médecins</div>
+              <div class="muted">Créer et gérer les absences, congés et indisponibilités majeures.</div>
+            </div>
+            <div style="display:flex; align-items:center; gap:10px;">
+              <span class="badge">{{ indisponibilites_count }}</span>
+              <a class="btn btn-primary" href="{% url 'indisponibilites_list' %}">Ouvrir</a>
+            </div>
+          </div>
+        {% endif %}
+
+        <div class="row">
+          <div>
+            <div style="font-weight:700;">Historique du planning</div>
+            <div class="muted">Consulter les changements, créations, suppressions et auto-générations.</div>
+          </div>
+          <div style="display:flex; align-items:center; gap:10px;">
+            <span class="badge">{{ logs_count }}</span>
+            <a class="btn btn-primary" href="{% url 'history' %}">Voir</a>
+          </div>
+        </div>
+
+        <div class="row">
+          <div>
+            <div style="font-weight:700;">Notifications</div>
+            <div class="muted">Recevoir les changements liés à votre planning et aux actions système.</div>
+          </div>
+          <div style="display:flex; align-items:center; gap:10px;">
+            <span class="badge badge-alert">{{ notifications_count }}</span>
+            <a class="btn btn-primary" href="{% url 'notifications_list' %}">Ouvrir</a>
+          </div>
+        </div>
+      </div>
+
+      <script>
+        document.addEventListener("DOMContentLoaded", () => {
+          const b1 = document.getElementById("themeToggle");
+          const b2 = document.getElementById("themeToggle2");
+          if (b2) b2.addEventListener("click", () => { if (b1) b1.click(); });
+        });
+      </script>
+    </main>
+  </div>
+</body>
+</html>
