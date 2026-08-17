@@ -186,6 +186,20 @@ class ConstraintOptimizer:
         self._poste_cache: Dict[str, Poste] = {}
         self._medecin_cache: Dict[int, Medecin] = {}
 
+        # Cache des préférences médecin, chargé UNE SEULE FOIS ici plutôt
+        # qu'avec une requête DB par candidat/jour/créneau dans
+        # _doctor_night_aversion/_doctor_weekend_aversion (des milliers
+        # d'allers-retours réseau vers la base en production, cause d'un
+        # vrai timeout constaté sur une base distante — invisible en local
+        # avec SQLite, où chaque requête est quasi instantanée).
+        self._preference_cache: Dict[int, "MedecinPreference"] = {}
+        try:
+            self._preference_cache = {
+                p.medecin_id: p for p in MedecinPreference.objects.all()
+            }
+        except Exception:
+            self._preference_cache = {}
+
         if len(self.blocks) * self.c.block_hours != 24:
             raise ValueError("Configuration invalide : les blocs doivent couvrir exactement 24h.")
 
@@ -390,12 +404,9 @@ class ConstraintOptimizer:
         """
         if med_id in self.avoid_night:
             return 1.0
-        try:
-            preference = MedecinPreference.objects.filter(medecin_id=med_id).first()
-            if preference is not None:
-                return preference.effective_night_aversion
-        except Exception:
-            pass
+        preference = self._preference_cache.get(med_id)
+        if preference is not None:
+            return preference.effective_night_aversion
         try:
             medecin = self._get_medecin(med_id)
         except Exception:
@@ -406,12 +417,9 @@ class ConstraintOptimizer:
         """Score d'aversion week-end (0.0 à 1.0), voir _doctor_night_aversion."""
         if med_id in self.avoid_weekend:
             return 1.0
-        try:
-            preference = MedecinPreference.objects.filter(medecin_id=med_id).first()
-            if preference is not None:
-                return preference.effective_weekend_aversion
-        except Exception:
-            pass
+        preference = self._preference_cache.get(med_id)
+        if preference is not None:
+            return preference.effective_weekend_aversion
         try:
             medecin = self._get_medecin(med_id)
         except Exception:

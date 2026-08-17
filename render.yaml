@@ -1,6 +1,7 @@
 # Déploiement de la plateforme de planification médicale (Django).
 #
-# Base de données : PostgreSQL hébergée sur Neon ,
+# Base de données : PostgreSQL hébergée sur Neon (gratuit, permanent),
+# PAS le PostgreSQL gratuit de Render (qui expire après 30 jours).
 # Voir README.md, section Déploiement, pour la configuration Neon.
 
 services:
