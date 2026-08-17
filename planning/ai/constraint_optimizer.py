@@ -783,6 +783,19 @@ class ConstraintOptimizer:
 
     @transaction.atomic
     def _write_assignments(self, assignments: List[DayAssignment], replace_mode: str) -> None:
+        """Écrit les affectations calculées en base.
+
+        Optimisé pour minimiser les allers-retours réseau vers la base
+        (critique sur une base distante comme Neon, où chaque requête
+        individuelle coûte ~50-150ms de latence) : auparavant, un
+        Affectation.objects.get_or_create() était exécuté pour CHAQUE
+        affectation individuelle (potentiellement plusieurs centaines pour
+        un mois complet), causant un timeout en production malgré un calcul
+        de planning devenu rapide après la correction du cache de
+        préférences. Désormais : les jours sont pré-chargés en une seule
+        requête, et les nouvelles affectations sont envoyées en une seule
+        requête groupée (bulk_create) plutôt qu'une par une.
+        """
         if not assignments:
             return
 
@@ -796,23 +809,74 @@ class ConstraintOptimizer:
             elif replace_mode == "auto_only":
                 qs.filter(statut__in=AUTO_STATUSES).delete()
 
+        # Pré-charge/crée tous les Jour nécessaires en une seule fois,
+        # plutôt qu'un get_or_create par affectation individuelle.
+        all_days = sorted({a.day for a in assignments})
+        existing_jours = {j.date: j for j in Jour.objects.filter(date__in=all_days)}
+        missing_days = [d for d in all_days if d not in existing_jours]
+        if missing_days:
+            Jour.objects.bulk_create([Jour(date=d) for d in missing_days], ignore_conflicts=True)
+            existing_jours = {j.date: j for j in Jour.objects.filter(date__in=all_days)}
+
+        # Construit la liste complète des affectations à créer, en mémoire.
+        to_create: List[Affectation] = []
+        keys_to_create: set = set()
+
         for assignment in assignments:
-            jour = self._get_or_create_jour(assignment.day)
+            jour = existing_jours[assignment.day]
 
             for code, med_ids in assignment.blocks.items():
                 block = self.block_by_code[code]
                 poste = self._find_poste_for_block(block)
 
                 for med_id in med_ids:
-                    obj, created = Affectation.objects.get_or_create(
+                    key = (jour.id_jour, poste.id_poste, med_id, block.start, block.end)
+                    if key in keys_to_create:
+                        continue
+                    keys_to_create.add(key)
+                    to_create.append(Affectation(
                         id_jour=jour,
                         id_poste=poste,
                         id_medecin_id=med_id,
                         heure_debut_effective=block.start,
                         heure_fin_effective=block.end,
-                        defaults={"statut": AUTO_STATUS},
-                    )
+                        statut=AUTO_STATUS,
+                    ))
 
-                    if not created and (obj.statut or "") in AUTO_STATUSES:
-                        obj.statut = AUTO_STATUS
-                        obj.save(update_fields=["statut"])
+        if replace_mode == "all":
+            # Après un qs.delete() ci-dessus, aucun conflit possible : on
+            # peut écrire directement en un seul aller-retour, sans vérifier
+            # l'existence de chaque ligne individuellement.
+            if to_create:
+                Affectation.objects.bulk_create(to_create, batch_size=500)
+            return
+
+        # Cas auto_only / none : certaines lignes peuvent déjà exister
+        # (non supprimées ci-dessus). On récupère les clés déjà présentes
+        # en UNE requête, puis on ne crée que ce qui manque réellement.
+        existing_keys = set(
+            Affectation.objects
+            .filter(id_jour__date__gte=first, id_jour__date__lte=last)
+            .values_list("id_jour_id", "id_poste_id", "id_medecin_id", "heure_debut_effective", "heure_fin_effective")
+        )
+
+        truly_new = [
+            aff for aff in to_create
+            if (aff.id_jour_id, aff.id_poste_id, aff.id_medecin_id, aff.heure_debut_effective, aff.heure_fin_effective) not in existing_keys
+        ]
+
+        if truly_new:
+            Affectation.objects.bulk_create(truly_new, batch_size=500)
+
+        # Met à jour le statut des affectations existantes issues d'une
+        # génération automatique précédente, en une seule requête groupée.
+        to_update_keys = [
+            (aff.id_jour_id, aff.id_poste_id, aff.id_medecin_id, aff.heure_debut_effective, aff.heure_fin_effective)
+            for aff in to_create
+        ]
+        if to_update_keys:
+            (
+                Affectation.objects
+                .filter(id_jour__date__gte=first, id_jour__date__lte=last, statut__in=AUTO_STATUSES)
+                .update(statut=AUTO_STATUS)
+            )
